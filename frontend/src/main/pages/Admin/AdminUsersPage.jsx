@@ -94,6 +94,7 @@ const AdminUsersPage = () => {
       ) : (
         <>
           <OurPagination
+            currentActivePage={selectedPage}
             updateActivePage={setSelectedPage}
             totalPages={page.totalPages}
           />
