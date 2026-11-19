@@ -59,7 +59,8 @@ public class UpdateCoursesServiceTests {
     section0 = convertedSections.get(0);
     section1 = convertedSections.get(1);
     savedUpdate =
-        new Update(null, "MATH", "20211", 0, 0, 0, LocalDateTime.parse("2022-03-05T15:50:10"));
+        new Update(
+            null, "MATH", "20211", 0, 0, 0, LocalDateTime.parse("2022-03-05T15:50:10"), true);
   }
 
   private void stubFindOne(ConvertedSection section, Optional<ConvertedSection> result) {
@@ -81,7 +82,7 @@ public class UpdateCoursesServiceTests {
     assertSame(savedUpdate, result);
     verify(convertedSectionCollection, times(1)).save(same(section0));
     verify(convertedSectionCollection, times(1)).save(same(section1));
-    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 2, 0, 0, null));
+    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 2, 0, 0, null, true));
     verify(enrollmentDataPointRepository, never()).save(any());
   }
 
@@ -105,7 +106,7 @@ public class UpdateCoursesServiceTests {
     assertEquals("New Title", existing.getCourseInfo().getTitle());
     verify(convertedSectionCollection, times(1)).save(same(existing));
     verify(convertedSectionCollection, times(1)).save(any());
-    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 0, 1, 0, null));
+    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 0, 1, 0, null, true));
   }
 
   @Test
@@ -120,7 +121,7 @@ public class UpdateCoursesServiceTests {
 
     updateCoursesService.upsert(List.of(section0, section1, section0), null, "20211", "MATH", true);
 
-    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 2, 1, 0, null));
+    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 2, 1, 0, null, true));
   }
 
   @Test
@@ -138,7 +139,8 @@ public class UpdateCoursesServiceTests {
     assertSame(savedUpdate, result);
     verify(convertedSectionCollection, never()).save(same(section0));
     verify(convertedSectionCollection, times(1)).save(same(section1));
-    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 1, 0, 1, null));
+    verify(updateCollection, times(1))
+        .save(new Update(null, "MATH", "20211", 1, 0, 1, null, false));
   }
 
   @Test
@@ -167,7 +169,7 @@ public class UpdateCoursesServiceTests {
 
     assertSame(savedUpdate, result);
     verify(convertedSectionCollection, never()).save(any());
-    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 0, 0, 0, null));
+    verify(updateCollection, times(1)).save(new Update(null, "MATH", "20211", 0, 0, 0, null, true));
   }
 
   @Test
@@ -214,7 +216,7 @@ public class UpdateCoursesServiceTests {
         updateCoursesService.upsert(List.of(section0, section1), null, "20211", "MATH", false);
 
     // the returned Update still summarizes the run, but was never persisted
-    assertEquals(new Update(null, "MATH", "20211", 1, 1, 0, null), result);
+    assertEquals(new Update(null, "MATH", "20211", 1, 1, 0, null, true), result);
     verify(convertedSectionCollection, times(1)).save(same(section0));
     verify(convertedSectionCollection, times(1)).save(same(section1));
     verify(updateCollection, never()).save(any());
