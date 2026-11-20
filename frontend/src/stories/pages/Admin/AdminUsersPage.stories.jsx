@@ -29,10 +29,22 @@ Default.parameters = {
         },
       );
     }),
-    http.get("/api/admin/users/autocomplete", () => {
-      return HttpResponse.json(usersFixtures.threeUsers.slice(0, 2), {
-        status: 200,
-      });
+    http.get("/api/admin/users/q", ({ request }) => {
+      const searchString = new URL(request.url).searchParams
+        .get("searchString")
+        .toLowerCase();
+      const matches = usersFixtures.threeUsers.filter((user) =>
+        `${user.email} ${user.fullName}`.toLowerCase().includes(searchString),
+      );
+      return HttpResponse.json(
+        {
+          content: matches,
+          totalPages: matches.length === 0 ? 0 : 1,
+        },
+        {
+          status: 200,
+        },
+      );
     }),
     http.get("/api/systemInfo", () => {
       return HttpResponse.json(systemInfoFixtures.showingBoth, {
