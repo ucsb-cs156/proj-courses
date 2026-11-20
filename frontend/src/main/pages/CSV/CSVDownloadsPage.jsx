@@ -1,6 +1,7 @@
 import React, { useState } from "react";
+import axios from "axios";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
-import { Accordion, Form, Button } from "react-bootstrap";
+import { Accordion, Alert, Form, Button } from "react-bootstrap";
 import SingleQuarterDropdown from "main/components/Quarters/SingleQuarterDropdown";
 import SingleSubjectDropdown from "main/components/Subjects/SingleSubjectDropdown";
 import SingleLevelDropdown from "main/components/Levels/SingleLevelDropdown";
@@ -21,7 +22,7 @@ const enrollmentQuarterControlId = "CSVDownloads.EnrollmentQuarter";
 export default function CSVDownloadsPage({
   browserLocation = window.location,
 }) {
-  const { data: systemInfo } = useSystemInfo();
+  const { data: systemInfo, isPlaceholderData } = useSystemInfo();
 
   // Stryker disable OptionalChaining
   const startQtr = systemInfo?.startQtrYYYYQ || "20211";
@@ -53,6 +54,18 @@ export default function CSVDownloadsPage({
   const [enrollmentQuarter, setEnrollmentQuarter] = useState(
     () => localStorage.getItem(enrollmentQuarterControlId) || quarters[0].yyyyq,
   );
+  const [isEnrollmentDownloading, setIsEnrollmentDownloading] = useState(false);
+  const [enrollmentDownloadError, setEnrollmentDownloadError] = useState(null);
+
+  // If the quarter isn't offered in the dropdown, use the first one that is.
+  // Wait for the real range first: the placeholder range is short, and would
+  // discard the saved quarter.
+  if (
+    !isPlaceholderData &&
+    !quarters.some(({ yyyyq }) => yyyyq === enrollmentQuarter)
+  ) {
+    setEnrollmentQuarter(quarters[0].yyyyq);
+  }
 
   const byQuarterUrl = `/api/courses/csv/quarter?yyyyq=${encodeURIComponent(quarter)}`;
   const byQuarterAndSubjectUrl =
@@ -61,7 +74,6 @@ export default function CSVDownloadsPage({
     `&level=${encodeURIComponent(level)}` +
     `&omitSections=${omitSections}` +
     `&withTimeLocations=${withTimeLocations}`;
-  const byEnrollmentQuarterUrl = `/api/enrollment/csv/quarter?yyyyq=${encodeURIComponent(enrollmentQuarter)}`;
 
   const downloadCsv = (url) => {
     browserLocation.assign(url);
@@ -77,9 +89,48 @@ export default function CSVDownloadsPage({
     downloadCsv(byQuarterAndSubjectUrl);
   };
 
-  const handleEnrollmentSubmit = (e) => {
+  const handleEnrollmentSubmit = async (e) => {
     e.preventDefault();
-    downloadCsv(byEnrollmentQuarterUrl);
+    setIsEnrollmentDownloading(true);
+    setEnrollmentDownloadError(null);
+
+    try {
+      const { data, headers } = await axios.get("/api/enrollment/csv/quarter", {
+        params: { yyyyq: enrollmentQuarter },
+        responseType: "blob",
+      });
+      const mediaType = String(headers.get("content-type"))
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (mediaType !== "text/csv") {
+        throw new Error();
+      }
+      if (data.size === 0) {
+        setEnrollmentDownloadError(
+          "No enrollment data is available for the selected quarter.",
+        );
+        return;
+      }
+
+      const link = document.createElement("a");
+      const objectUrl = URL.createObjectURL(data);
+      try {
+        link.href = objectUrl;
+        link.download = `enrollment_${enrollmentQuarter}.csv`;
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        URL.revokeObjectURL(objectUrl);
+      }
+    } catch {
+      setEnrollmentDownloadError(
+        "Unable to download enrollment CSV. Please try again.",
+      );
+    } finally {
+      setIsEnrollmentDownloading(false);
+    }
   };
 
   return (
@@ -191,16 +242,26 @@ export default function CSVDownloadsPage({
               >
                 <div className="mb-3">
                   <SingleQuarterDropdown
+                    key={`${startQtr}-${endQtr}`}
                     quarters={quarters}
                     quarter={enrollmentQuarter}
                     setQuarter={setEnrollmentQuarter}
                     controlId={enrollmentQuarterControlId}
                   />
                 </div>
-                <Button type="submit" variant="primary">
-                  Download CSV
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={isEnrollmentDownloading}
+                >
+                  {isEnrollmentDownloading ? "Downloading..." : "Download CSV"}
                 </Button>
               </Form>
+              {enrollmentDownloadError && (
+                <Alert variant="danger" className="mt-3 mb-0">
+                  {enrollmentDownloadError}
+                </Alert>
+              )}
             </Accordion.Body>
           </Accordion.Item>
         </Accordion>
