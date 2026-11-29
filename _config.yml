@@ -23,4 +23,4 @@ repo_name: "TBD"
 repo: ucsb-cs156/proj-courses
 owner: ucsb-cs156
 repo_name: proj-courses
-pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"headRefName":"f26-01","number":378,"title":"F26 01","url":"https://github.com/ucsb-cs156/proj-courses/pull/378"}]
+pull_requests: [{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"headRefName":"f26-02","number":379,"title":"F26 02","url":"https://github.com/ucsb-cs156/proj-courses/pull/379"},{"author":{"id":"MDQ6VXNlcjExMTkwMTc=","is_bot":false,"login":"pconrad","name":"Phill Conrad"},"headRefName":"f26-01","number":378,"title":"F26 01","url":"https://github.com/ucsb-cs156/proj-courses/pull/378"}]
