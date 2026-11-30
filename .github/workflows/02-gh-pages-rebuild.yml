@@ -16,24 +16,27 @@ permissions:
 
 jobs:
   call-workflow-02:
-    # Directly invoke the reusable workflow
+    # Part 1: build every report for main and for each open PR
     uses: ucsb-cs156/workflows/.github/workflows/02-gh-pages-rebuild.yml@main
     with:
       JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
       TIMEOUT_PITEST: 30
       TIMEOUT_STRYKER: 80
-      RESET_GH_PAGES: ${{ inputs.reset }}
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
 
   call-another-reusable-workflow:
     needs: call-workflow-02
-    # Conditional execution if the previous workflow completes successfully
-    if: ${{ needs.call-workflow-02.result == 'success' }}
+    # Part 2: publish what part 1 built, in one commit.  It runs even if a job
+    # of part 1 failed or timed out, so that one bad build does not keep the
+    # other reports off the site; only a cancelled run publishes nothing.
+    # The reset happens here, in the same commit.  See ucsb-cs156/workflows#61.
+    if: ${{ !cancelled() }}
     uses: ucsb-cs156/workflows/.github/workflows/04-gh-pages-rebuild-part-2.yml@main
     with:
       JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
+      RESET_GH_PAGES: ${{ inputs.reset }}
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
