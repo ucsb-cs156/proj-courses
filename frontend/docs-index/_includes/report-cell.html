@@ -1,0 +1,28 @@
+{%- comment -%}
+  One cell of the pull request tables in index.md.
+
+  Parameters:
+    pr       the pull request (an entry of site.pull_requests)
+    file     the report's entry page, below prs/<number>/   e.g. "jacoco/index.html"
+    href     what the link points to, below prs/<number>/   e.g. "jacoco"
+    label    the link text
+    main     the same report for the main branch            e.g. "jacoco"
+    part     what the report depends on, for the tooltip: "backend", "frontend", ...
+    touched  pr.backend, pr.frontend or pr.frontendSrc: does the PR change that
+             part of the code?  (set by workflow 01; see ucsb-cs156/workflows#54)
+
+  Uses published_reports, assigned in index.md: the paths of all published
+  report pages, each one enclosed in "|".
+
+  Shows the link when the report exists.  Otherwise shows "unchanged" (linking
+  to the report for main) when the PR does not touch that part of the code,
+  and "N/A" (not available) when it does.
+{%- endcomment -%}
+{%- capture needle -%}|/prs/{{ include.pr.number }}/{{ include.file }}|{%- endcapture -%}
+{%- if published_reports contains needle -%}
+<a href="prs/{{ include.pr.number }}/{{ include.href }}">{{ include.label }}</a>
+{%- elsif include.touched == false -%}
+<a href="{{ include.main }}" title="This PR does not change the {{ include.part }}, so there is no report for it. This link goes to the report for the main branch.">unchanged</a>
+{%- else -%}
+<abbr title="Not available: no report has been published for this PR. The workflow may still be running, or it may have failed.">N/A</abbr>
+{%- endif -%}
