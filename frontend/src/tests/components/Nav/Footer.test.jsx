@@ -140,4 +140,34 @@ describe("Footer tests", () => {
       screen.queryByTestId("footer-feedback-modal-link"),
     ).not.toBeInTheDocument();
   });
+
+  test("Feedback modal closes when the X in its header is clicked", () => {
+    const systemInfo = systemInfoFixtures.withFeedbackUrl;
+
+    render(<Footer systemInfo={systemInfo} />);
+
+    fireEvent.click(screen.getByTestId("footer-feedback-button"));
+    expect(screen.getByTestId("footer-feedback-modal-link")).toBeVisible();
+
+    fireEvent.click(screen.getByLabelText("Close"));
+
+    expect(
+      screen.queryByTestId("footer-feedback-modal-link"),
+    ).not.toBeInTheDocument();
+  });
+
+  test("Feedback modal closes when the link to the feedback form is clicked", () => {
+    const systemInfo = systemInfoFixtures.withFeedbackUrl;
+
+    render(<Footer systemInfo={systemInfo} />);
+
+    fireEvent.click(screen.getByTestId("footer-feedback-button"));
+    expect(screen.getByTestId("footer-feedback-modal-link")).toBeVisible();
+
+    fireEvent.click(screen.getByTestId("footer-feedback-modal-link"));
+
+    expect(
+      screen.queryByTestId("footer-feedback-modal-link"),
+    ).not.toBeInTheDocument();
+  });
 });
