@@ -78,7 +78,7 @@ tbody tr:nth-child(even) {background-color: #f2f2f2;}
 
 In these tables, **unchanged** means that the pull request does not touch that
 part of the code, so no report was made for it; the link goes to the report for
-the main branch. **not available** means that a report is expected but has not
+the main branch. **N/A** (not available) means that a report is expected but has not
 been published: the workflow may still be running, or it may have failed. (For
 the Storybook links it can also mean that no story is affected by the pull request.)
 
@@ -152,7 +152,7 @@ the Storybook links it can also mean that no story is affected by the pull reque
 
 ## Notes
 
-* If a cell in the PR tables says "not available" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
+* If a cell in the PR tables says "N/A" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
 * You can also check the contents of the [gh-pages branch of this repo](https://github.com/{{site.repo}}/tree/gh-pages) to see whether it has the appropriate directory.
 * A report that is linked for a PR may come from an earlier commit of that PR, if later commits did not touch that part of the code.
 * Note that the pitest runs that are triggered by PRs and by workflow 2 compute
