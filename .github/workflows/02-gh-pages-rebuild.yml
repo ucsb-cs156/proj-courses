@@ -6,6 +6,14 @@ on:
         reset:
             type: boolean
             description: full reset of site?
+        chromatic:
+            type: choice
+            description: "run Chromatic too? Normally not needed, and it can cost snapshots. all = main and each open PR"
+            default: none
+            options:
+              - none
+              - main
+              - all
  
 permissions:
   contents: write
@@ -22,6 +30,9 @@ jobs:
       JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}
       TIMEOUT_PITEST: 30
       TIMEOUT_STRYKER: 80
+      # none: the rebuild does not run Chromatic and keeps the Chromatic pages
+      # that are already on the site.  See ucsb-cs156/workflows#66.
+      CHROMATIC: ${{ inputs.chromatic }}
     secrets:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
