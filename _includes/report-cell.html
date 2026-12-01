@@ -11,19 +11,32 @@
              part of the code?  (set by workflows 01 and 04; see ucsb-cs156/workflows#54)
 
   Uses published_reports, assigned in index.md: the paths of all published
-  report pages, each one enclosed in "|".
+  report pages, each one enclosed in "|".  Uses report_results, assigned at the
+  top of index.md: how the run behind each report ended, where that is known.
 
-  Shows the link when the report exists.  Otherwise shows a hyphen when the PR
-  does not touch that part of the code, and "N/A" (not available) when it does.
-  In both of those cases the tooltip is on the whole cell, not only on its text
-  (ucsb-cs156/workflows#69).
+  Shows the link when the report exists, followed by a check or a cross when
+  the report's folder says how its run ended (see _includes/result-mark.html).
+  Otherwise shows a hyphen when the PR does not touch that part of the code,
+  and "N/A" (not available) when it does.  In both of those cases the tooltip
+  is on the whole cell, not only on its text (ucsb-cs156/workflows#69).
 
-  When you change what a cell shows, change the explanation above the tables in
-  index.md and the checks in 125-test-docs-index-page.yml as well.
+  When the latest run failed before it wrote a report, the cell says "N/A" with
+  a cross, whatever else is in the folder: an older report that a rebuild
+  without reset left there is not the report of that run
+  (ucsb-cs156/workflows#77).
+
+  When you change what a cell shows, change the explanation above the tables
+  and the notes at the end of index.md, and the checks in
+  125-test-docs-index-page.yml as well.
 {%- endcomment -%}
 {%- capture needle -%}|/prs/{{ include.pr.number }}/{{ include.file }}|{%- endcapture -%}
-{%- if published_reports contains needle -%}
-<td><a href="prs/{{ include.pr.number }}/{{ include.href }}">{{ include.label }}</a></td>
+{%- assign report_folder_name = include.file | split: "/" | first -%}
+{%- capture report_folder -%}/prs/{{ include.pr.number }}/{{ report_folder_name }}/{%- endcapture -%}
+{%- capture mark_no_report -%}|{{ report_folder }}=failed-no-report|{%- endcapture -%}
+{%- if report_results contains mark_no_report -%}
+<td title="The latest run failed before it wrote a report.">N/A <span role="img" aria-label="failed">❌</span></td>
+{%- elsif published_reports contains needle -%}
+<td><a href="prs/{{ include.pr.number }}/{{ include.href }}">{{ include.label }}</a>{%- include result-mark.html folder=report_folder -%}</td>
 {%- elsif include.touched == false -%}
 <td title="No new report was generated because this PR doesn't touch the {{ include.part }}.">-</td>
 {%- else -%}

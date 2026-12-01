@@ -23,6 +23,33 @@ tbody tr:nth-child(even) {background-color: #f2f2f2;}
   * gh-pages branch: <https://github.com/{{site.repo}}/tree/gh-pages>
 * Github Actions: <https://github.com/{{site.repo}}/actions>
 
+{% comment %}
+  How did the run behind each report end?  A workflow that publishes a report
+  can put a file named report-result.json into the report's folder, with a
+  short YAML header:
+
+      ---
+      report_result: passed       (or failed)
+      report_written: true        (false: the run failed before it wrote a report)
+      ---
+
+  Because of that header, Jekyll treats the file as a page and reads the header,
+  so the result is here in site.pages; it is the one thing about a report that
+  this page can read, since of other files it only knows the names.  The file is
+  published by the same commit as its report, and always under the same name,
+  so a new result replaces the old one.  See ucsb-cs156/workflows#77.
+
+  We collect the results once, as "|<folder>=<result>|", for example
+  "|/prs/867/stryker/=passed|" or "|/stryker/=failed-no-report|".  The cells
+  (see _includes) then do a cheap substring test.
+{% endcomment %}
+{%- assign report_results = "|" -%}
+{%- for p in site.pages -%}
+  {%- if p.report_result -%}
+    {%- capture report_results -%}{{ report_results }}{{ p.dir }}={{ p.report_result }}{%- if p.report_written == false -%}-no-report{%- endif -%}|{%- endcapture -%}
+  {%- endif -%}
+{%- endfor %}
+
 ## Documentation
 
 <table>
@@ -34,9 +61,9 @@ tbody tr:nth-child(even) {background-color: #f2f2f2;}
 </thead>
 <tbody>
 <tr>
-<td><a href="javadoc">javadoc</a></td>
-<td><a href="chromatic">storybook</a></td>
-<td><a href="chromatic/build.html">build info</a></td>
+{% include main-report-cell.html folder="javadoc" href="javadoc" label="javadoc" %}
+{% include main-report-cell.html folder="chromatic" href="chromatic" label="storybook" %}
+{% include main-report-cell.html folder="chromatic" href="chromatic/build.html" label="build info" %}
 </tr>
 </tbody>
 </table>
@@ -59,11 +86,11 @@ tbody tr:nth-child(even) {background-color: #f2f2f2;}
 </thead>
 <tbody>
 <tr>
-<td><a href="jacoco">jacoco</a></td>
-<td><a href="pitest">pitest</a></td>
-<td><a href="coverage">coverage</a></td>
-<td><a href="stryker/mutation.html">stryker</a></td>
-<td><a href="storybook-coverage">Storybook Coverage</a></td>
+{% include main-report-cell.html folder="jacoco" href="jacoco" label="jacoco" %}
+{% include main-report-cell.html folder="pitest" href="pitest" label="pitest" %}
+{% include main-report-cell.html folder="coverage" href="coverage" label="coverage" %}
+{% include main-report-cell.html folder="stryker" href="stryker/mutation.html" label="stryker" %}
+{% include main-report-cell.html folder="storybook-coverage" href="storybook-coverage" label="Storybook Coverage" %}
 </tr>
 </tbody>
 </table>
@@ -89,6 +116,7 @@ branch, in the tables above, still applies. **N/A** (not available) means that a
 report is expected but has not been published: the workflow may still be running,
 or it may have failed. (For the Storybook links it can also mean that no story is
 affected by the pull request.) Hovering over such a cell shows the same explanation.
+For ✅ and ❌, see the notes at the end of this page.
 
 ### Documentation for PRs
 
@@ -160,6 +188,7 @@ affected by the pull request.) Hovering over such a cell shows the same explanat
 
 ## Notes
 
+* A ✅ or a ❌ after a link, in any of the tables, shows whether the run that made that report passed or failed. **N/A ❌** means that the latest run failed before it wrote a report. A link without a mark is a report from a workflow that does not record how it ended; so far only the Stryker workflows do.
 * If a cell in the PR tables says "N/A" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
 * You can also check the contents of the [gh-pages branch of this repo](https://github.com/{{site.repo}}/tree/gh-pages) to see whether it has the appropriate directory.
 * A report that is linked for a PR may come from an earlier commit of that PR, if later commits did not touch that part of the code.

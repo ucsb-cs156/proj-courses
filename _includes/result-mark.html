@@ -1,0 +1,18 @@
+{%- comment -%}
+  The mark after a report link: a check when the run that made the report
+  passed, a cross when it failed, and nothing when the report's folder has no
+  report-result.json (ucsb-cs156/workflows#77).
+
+  Parameter:
+    folder   the report's folder on the site, with a slash at both ends,
+             e.g. "/stryker/" or "/prs/867/stryker/"
+
+  Uses report_results, assigned at the top of index.md.
+
+  The output starts with a space, so that the mark does not touch the link.
+{%- endcomment -%}
+{%- capture mark_passed -%}|{{ include.folder }}=passed|{%- endcapture -%}
+{%- capture mark_failed -%}|{{ include.folder }}=failed|{%- endcapture -%}
+{%- if report_results contains mark_passed %} <span role="img" aria-label="passed" title="The run that made this report passed.">✅</span>
+{%- elsif report_results contains mark_failed %} <span role="img" aria-label="failed" title="The run that made this report failed.">❌</span>
+{%- endif -%}

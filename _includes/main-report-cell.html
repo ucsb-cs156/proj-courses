@@ -1,0 +1,25 @@
+{%- comment -%}
+  One cell of the tables for the main branch in index.md, including its <td>.
+
+  Parameters:
+    folder   the report's folder on the site               e.g. "stryker"
+    href     what the link points to                       e.g. "stryker/mutation.html"
+    label    the link text
+
+  Uses report_results, assigned at the top of index.md.
+
+  Shows the link, followed by a check or a cross when the report's folder says
+  how its run ended (see _includes/result-mark.html).  When the latest run
+  failed before it wrote a report, there is nothing to link to, and the cell
+  says "N/A" with a cross (ucsb-cs156/workflows#77).
+
+  When you change what a cell shows, change the notes at the end of index.md
+  and the checks in 125-test-docs-index-page.yml as well.
+{%- endcomment -%}
+{%- capture report_folder -%}/{{ include.folder }}/{%- endcapture -%}
+{%- capture mark_no_report -%}|{{ report_folder }}=failed-no-report|{%- endcapture -%}
+{%- if report_results contains mark_no_report -%}
+<td title="The latest run failed before it wrote a report.">N/A <span role="img" aria-label="failed">❌</span></td>
+{%- else -%}
+<td><a href="{{ include.href }}">{{ include.label }}</a>{%- include result-mark.html folder=report_folder -%}</td>
+{%- endif -%}
