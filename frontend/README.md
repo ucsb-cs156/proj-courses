@@ -9,9 +9,9 @@ This project was bootstrapped with [Create React App](https://github.com/faceboo
 |-------------------|----------------------------------------------------|
 | `npm install`     | Run first time, and anytime `package.json` changes |
 | `npm start`       | Start application on `http://localhost:3000`       |
-| `npm test`        | Run tests                                          |
+| `npm test`        | Run tests and compute test coverage; <br /> report is in `coverage/index.html` |
 | `npm run build`   | Build production ready app in `build` folder       |
-| `npm run coverage` |  Compute test coverage; <br /> report is in `coverage/lcov-report/index.html`  |
+| `npm run coverage` |  Same as `npm test` (kept for the scripts and workflows that call it)  |
 | `npx stryker run` | Run Mutation testing; <br /> report is in `reports/mutation/html/index.html`    |
 
 There is more information on some of these later in the README file.
