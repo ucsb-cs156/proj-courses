@@ -44,8 +44,9 @@ describe("utils/currentUser tests", () => {
       const { result } = renderHook(() => useCurrentUser(), {
         wrapper,
       });
-      await waitFor(() => result.current.isSuccess);
 
+      // Checked before the request settles, so this is the initialData
+      // and not the identical value returned by the error handler.
       expect(result.current.data).toEqual({
         loggedIn: false,
         root: null,

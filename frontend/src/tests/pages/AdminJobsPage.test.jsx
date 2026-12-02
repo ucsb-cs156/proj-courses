@@ -55,10 +55,10 @@ describe("AdminJobsPage tests", () => {
     );
     expect(
       screen.getByTestId(`${testId}-cell-row-0-col-Created`),
-    ).toHaveTextContent("11/15/2025, 10:00:00");
+    ).toHaveTextContent(/^11\/15\/2025, 10:00:00$/);
     expect(
       screen.getByTestId(`${testId}-cell-row-0-col-Updated`),
-    ).toHaveTextContent("11/15/2025, 10:15:00");
+    ).toHaveTextContent(/^11\/15\/2025, 10:15:00$/);
     expect(
       screen.getByTestId(`${testId}-cell-row-0-col-status`),
     ).toHaveTextContent("complete");
