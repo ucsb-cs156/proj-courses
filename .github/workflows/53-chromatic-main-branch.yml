@@ -1,6 +1,11 @@
 name: "53-chromatic-main-branch: Update chromatic when main branch changes"
 on:
   workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: "Force rebuild: build again even if Chromatic has already built this commit (can capture every story)"
+        type: boolean
+        default: false
   push:
     branches:
       - main
@@ -17,5 +22,8 @@ permissions:
 jobs:
   call-chromatic-main:
     uses: ucsb-cs156/workflows/.github/workflows/53-chromatic-main-branch.yml@main
+    with:
+      # false for pushes and pull requests; the value of the checkbox for manual runs
+      FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
     secrets:
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
