@@ -1,6 +1,11 @@
 name: "55-chromatic-pr: Update chromatic for a pr to main"
 on:
   workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: "Force rebuild: build again even if Chromatic has already built this commit (can capture every story)"
+        type: boolean
+        default: false
   pull_request:
     branches:
       - main
@@ -13,9 +18,13 @@ on:
 
 permissions:
   contents: write
+  pull-requests: read # a manual run looks up the pull request of its branch
 
 jobs:
   call-chromatic-pr:
     uses: ucsb-cs156/workflows/.github/workflows/55-chromatic-pr.yml@main
+    with:
+      # false for pushes and pull requests; the value of the checkbox for manual runs
+      FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
     secrets:
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
