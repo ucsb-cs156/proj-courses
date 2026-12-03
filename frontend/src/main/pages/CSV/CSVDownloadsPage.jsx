@@ -1,10 +1,13 @@
 import React, { useState } from "react";
+import axios from "axios";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
-import { Accordion, Form, Button } from "react-bootstrap";
+import { Accordion, Alert, Form, Button } from "react-bootstrap";
 import SingleQuarterDropdown from "main/components/Quarters/SingleQuarterDropdown";
 import SingleSubjectDropdown from "main/components/Subjects/SingleSubjectDropdown";
 import SingleLevelDropdown from "main/components/Levels/SingleLevelDropdown";
 import { useBackend } from "main/utils/useBackend";
+import { useCourseDataAvailability } from "main/utils/useCourseSearchMutation";
+import CourseDataWarnings from "main/components/Common/CourseDataWarnings";
 import { useSystemInfo } from "main/utils/systemInfo";
 import { quarterRange } from "main/utils/quarterUtilities";
 
@@ -20,6 +23,7 @@ export default function CSVDownloadsPage({
   browserLocation = window.location,
 }) {
   const { data: systemInfo } = useSystemInfo();
+  const availability = useCourseDataAvailability();
 
   // Stryker disable OptionalChaining
   const startQtr = systemInfo?.startQtrYYYYQ || "20211";
@@ -46,6 +50,13 @@ export default function CSVDownloadsPage({
   const [level, setLevel] = useState("U");
   const [omitSections, setOmitSections] = useState(true);
   const [withTimeLocations, setWithTimeLocations] = useState(true);
+  const [enrollmentQuarter, setEnrollmentQuarter] = useState(quarters[0].yyyyq);
+  const [isEnrollmentDownloading, setIsEnrollmentDownloading] = useState(false);
+  const [enrollmentDownloadError, setEnrollmentDownloadError] = useState(null);
+
+  if (!quarters.some(({ yyyyq }) => yyyyq === enrollmentQuarter)) {
+    setEnrollmentQuarter(quarters[0].yyyyq);
+  }
 
   const byQuarterUrl = `/api/courses/csv/quarter?yyyyq=${encodeURIComponent(quarter)}`;
   const byQuarterAndSubjectUrl =
@@ -59,20 +70,79 @@ export default function CSVDownloadsPage({
     browserLocation.assign(url);
   };
 
+  const ensureThenDownload = async (query, url) => {
+    try {
+      await availability.mutateAsync(query);
+    } catch {
+      // The availability alert reports failure; existing CSV data can still be downloaded.
+    }
+    downloadCsv(url);
+  };
+
   const handleQuarterSubmit = (e) => {
     e.preventDefault();
-    downloadCsv(byQuarterUrl);
+    return ensureThenDownload(
+      { startQtr: quarter, endQtr: quarter },
+      byQuarterUrl,
+    );
   };
 
   const handleQuarterSubjectSubmit = (e) => {
     e.preventDefault();
-    downloadCsv(byQuarterAndSubjectUrl);
+    return ensureThenDownload(
+      { startQtr: quarter, endQtr: quarter, subjectArea },
+      byQuarterAndSubjectUrl,
+    );
+  };
+
+  const handleEnrollmentDownload = async () => {
+    setIsEnrollmentDownloading(true);
+    setEnrollmentDownloadError(null);
+
+    try {
+      const { data, headers } = await axios.get("/api/enrollment/csv/quarter", {
+        params: { yyyyq: enrollmentQuarter },
+        responseType: "blob",
+      });
+      const mediaType = String(headers.get("content-type"))
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (mediaType !== "text/csv") {
+        throw new Error();
+      }
+      if (data.size === 0) {
+        setEnrollmentDownloadError(
+          "No enrollment data is available for the selected quarter.",
+        );
+        return;
+      }
+
+      const link = document.createElement("a");
+      const objectUrl = URL.createObjectURL(data);
+      try {
+        link.href = objectUrl;
+        link.download = `enrollment_${enrollmentQuarter}.csv`;
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        URL.revokeObjectURL(objectUrl);
+      }
+    } catch {
+      setEnrollmentDownloadError(
+        "Unable to download enrollment CSV. Please try again.",
+      );
+    } finally {
+      setIsEnrollmentDownloading(false);
+    }
   };
 
   return (
     <BasicLayout>
       <div className="container mt-3">
         <h1>CSV Downloads</h1>
+        <CourseDataWarnings availability={availability} />
 
         <Accordion defaultActiveKey="by-quarter" className="mt-3">
           {/* Download by Quarter */}
@@ -91,7 +161,11 @@ export default function CSVDownloadsPage({
                   />
                 </div>
 
-                <Button type="submit" variant="primary">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={availability.isLoading}
+                >
                   Download CSV
                 </Button>
               </Form>
@@ -156,10 +230,44 @@ export default function CSVDownloadsPage({
                   />
                 </Form.Group>
 
-                <Button type="submit" variant="primary">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  disabled={availability.isLoading}
+                >
                   Download CSV
                 </Button>
               </Form>
+            </Accordion.Body>
+          </Accordion.Item>
+          <Accordion.Item eventKey="enrollment-downloads">
+            <Accordion.Header>Enrollment Downloads</Accordion.Header>
+            <Accordion.Body>
+              <Form>
+                <div className="mb-3">
+                  <SingleQuarterDropdown
+                    quarters={quarters}
+                    key={`${startQtr}-${endQtr}`}
+                    quarter={enrollmentQuarter}
+                    setQuarter={setEnrollmentQuarter}
+                    controlId="CSVDownloads.EnrollmentQuarter"
+                  />
+                </div>
+
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={handleEnrollmentDownload}
+                  disabled={isEnrollmentDownloading}
+                >
+                  {isEnrollmentDownloading ? "Downloading..." : "Download CSV"}
+                </Button>
+              </Form>
+              {enrollmentDownloadError && (
+                <Alert variant="danger" className="mt-3 mb-0">
+                  {enrollmentDownloadError}
+                </Alert>
+              )}
             </Accordion.Body>
           </Accordion.Item>
         </Accordion>

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import CourseOverTimeInstructorSearchForm from "main/components/BasicCourseSearch/CourseOverTimeInstructorSearchForm";
-import { useBackendMutation } from "main/utils/useBackend";
-import ConvertedSectionTable from "main/components/Common/ConvertedSectionTable";
+import { useCourseSearchMutation } from "main/utils/useCourseSearchMutation";
+import CourseDataWarnings from "main/components/Common/CourseDataWarnings";
+import SectionsTable from "main/components/Sections/SectionsTable";
 
 export default function CourseOverTimeInstructorIndexPage() {
   // Stryker disable next-line all : Can't test state because hook is internal
@@ -25,7 +26,7 @@ export default function CourseOverTimeInstructorIndexPage() {
     setHasSearched(true);
   };
 
-  const mutation = useBackendMutation(
+  const mutation = useCourseSearchMutation(
     objectToAxiosParams,
     { onSuccess },
     // Stryker disable next-line all : hard to set up test for caching
@@ -39,6 +40,7 @@ export default function CourseOverTimeInstructorIndexPage() {
   return (
     <BasicLayout>
       <div className="pt-2">
+        <CourseDataWarnings availability={mutation.availability} />
         <h5>UCSB Course Instructor Search</h5>
         <CourseOverTimeInstructorSearchForm
           fetchJSON={fetchCourseOverTimeJSON}
@@ -52,7 +54,7 @@ export default function CourseOverTimeInstructorIndexPage() {
           </div>
         )}
         {!mutation.isLoading && courseJSON.length > 0 && (
-          <ConvertedSectionTable sections={courseJSON} />
+          <SectionsTable sections={courseJSON} schedules={[]} showSession />
         )}
       </div>
     </BasicLayout>
