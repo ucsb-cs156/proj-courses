@@ -63,6 +63,27 @@ describe("utils/currentUser tests", () => {
       restoreConsole();
     });
 
+    test("useCurrentUser returns the not-logged-in initialData before the API responds", () => {
+      const queryClient = new QueryClient();
+      const wrapper = ({ children }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      );
+
+      // never resolve, so the only data available is initialData
+      axiosMock.onGet("/api/currentUser").reply(() => new Promise(() => {}));
+
+      const { result } = renderHook(() => useCurrentUser(), { wrapper });
+
+      expect(result.current.data).toEqual({
+        loggedIn: false,
+        root: null,
+        initialData: true,
+      });
+      queryClient.clear();
+    });
+
     test("useCurrentUser when API unreachable", async () => {
       const queryClient = new QueryClient();
       const wrapper = ({ children }) => (

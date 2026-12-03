@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { render, waitFor, fireEvent, screen } from "@testing-library/react";
-import OurTable, { ButtonColumn } from "main/components/OurTable";
+import OurTable, { ButtonColumn, DateColumn } from "main/components/OurTable";
 import ourTableFixtures from "fixtures/ourTableFixtures";
 import { convertOldStyleColumnsToNewStyle } from "main/components/OurTableUtils";
 
@@ -128,6 +128,19 @@ describe("OurTable tests", () => {
       expect(firstNameHeader).toBeInTheDocument();
       expect(firstNameHeader).toHaveTextContent("First Name");
       expect(firstNameHeader).toHaveAttribute("style", "cursor: pointer;");
+    });
+  });
+
+  describe("DateColumn tests", () => {
+    test("formats afternoon times in 24-hour Pacific time", () => {
+      const columns = [DateColumn("When", (cell) => cell.row.original.when)];
+      const data = [{ when: "2025-01-02T21:05:09Z" }];
+
+      render(<OurTable data={data} columns={columns} testid="dateTest" />);
+
+      expect(
+        screen.getByTestId("dateTest-cell-row-0-col-When"),
+      ).toHaveTextContent("1/2/2025, 13:05:09");
     });
   });
 });
