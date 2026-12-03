@@ -6,6 +6,9 @@
 #   repo, owner, repo_name   the repository, e.g. ucsb-cs156/proj-dining
 #   pull_requests            its open pull requests, and what each one touches
 title: Documentation
+# The time of the publish on the index page is in Pacific time.  GitHub Pages
+# builds in UTC; Jekyll sets TZ from this.
+timezone: America/Los_Angeles
 repo: ucsb-cs156/proj-courses
 owner: ucsb-cs156
 repo_name: proj-courses

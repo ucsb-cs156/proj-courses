@@ -1,5 +1,5 @@
 ---
-report_result: passed
+report_result: failed
 report_written: true
 ---
-{"result": "passed", "report_written": true, "commit": "024dd5afc22478af4172c0bb36c3d0b6ec0ce95e", "run": "https://github.com/ucsb-cs156/proj-courses/actions/runs/46771843342"}
+{"result": "failed", "report_written": true, "commit": "024dd5afc22478af4172c0bb36c3d0b6ec0ce95e", "run": "https://github.com/ucsb-cs156/proj-courses/actions/runs/47181285069"}

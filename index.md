@@ -19,6 +19,13 @@ table, th, td {
 tbody tr:nth-child(even) {background-color: #f2f2f2;}
 </style>
 
+{% comment %}
+  site.time is the time of the GitHub Pages build, which follows the push of
+  workflow 01 or 04 to gh-pages within a minute or two (ucsb-cs156/workflows#92).
+  Its time zone is the one in _config.yml.
+{% endcomment %}
+<p>Published {{ site.time | date: "%a %-d %b %Y, %H:%M %Z" }}.</p>
+
 * Source Repo: <https://github.com/{{site.repo}}>
   * gh-pages branch: <https://github.com/{{site.repo}}/tree/gh-pages>
 * Github Actions: <https://github.com/{{site.repo}}/actions>
