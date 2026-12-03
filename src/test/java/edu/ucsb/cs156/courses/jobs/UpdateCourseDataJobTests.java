@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.courses.collections.ConvertedSectionCollection;
 import edu.ucsb.cs156.courses.collections.UpdateCollection;
 import edu.ucsb.cs156.courses.documents.ConvertedSection;
@@ -29,6 +30,10 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -54,6 +59,62 @@ public class UpdateCourseDataJobTests {
 
   Job jobStarted = Job.builder().build();
   JobContext ctx = new JobContext(null, jobStarted);
+
+  private void assertSavedUpdateComplete(boolean expected) {
+    ArgumentCaptor<Update> captor = ArgumentCaptor.forClass(Update.class);
+    verify(updateCollection).save(captor.capture());
+
+    boolean complete =
+        new ObjectMapper()
+            .findAndRegisterModules()
+            .valueToTree(captor.getValue())
+            .path("complete")
+            .asBoolean(false);
+
+    assertEquals(expected, complete);
+  }
+
+  @ParameterizedTest
+  @NullSource
+  @ValueSource(ints = {0, 12})
+  void test_enrollment_history_handles_unknown_and_known_counts(Integer enrollment)
+      throws Exception {
+    ConvertedSection section =
+        CoursePage.fromJSON(CoursePageFixtures.COURSE_PAGE_JSON_MATH3B).convertedSections().get(0);
+    section.getSection().setEnrolledTotal(enrollment);
+
+    when(ucsbCurriculumService.getConvertedSections("MATH", "20271", "A"))
+        .thenReturn(List.of(section));
+    when(ucsbapiQuarterService.isQuarterInRegistrationPass("20271")).thenReturn(true);
+    when(updateCollection.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    var job =
+        UpdateCourseDataJob.builder()
+            .ucsbCurriculumService(ucsbCurriculumService)
+            .convertedSectionCollection(convertedSectionCollection)
+            .updateCollection(updateCollection)
+            .enrollmentDataPointRepository(enrollmentDataPointRepository)
+            .ucsbapiQuarterService(ucsbapiQuarterService)
+            .build();
+
+    job.updateCourses(ctx, "20271", "MATH");
+
+    verify(convertedSectionCollection).save(section);
+    if (enrollment == null) {
+      verifyNoInteractions(enrollmentDataPointRepository);
+    } else {
+      ArgumentCaptor<EnrollmentDataPoint> point =
+          ArgumentCaptor.forClass(EnrollmentDataPoint.class);
+      verify(enrollmentDataPointRepository).save(point.capture());
+      assertEquals(enrollment.intValue(), point.getValue().getEnrollment());
+      assertEquals(section.getSection().getEnrollCode(), point.getValue().getEnrollCd());
+    }
+    ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+    verify(updateCollection).save(update.capture());
+    assertEquals(1, update.getValue().getSaved());
+    assertEquals(0, update.getValue().getErrors());
+    assertSavedUpdateComplete(true);
+  }
 
   @Test
   void test_subject_and_quarter_range() throws Exception {
@@ -102,7 +163,7 @@ public class UpdateCourseDataJobTests {
     when(ucsbapiQuarterService.isQuarterInRegistrationPass(anyString())).thenReturn(false);
 
     LocalDateTime someTime = LocalDateTime.parse("2022-03-05T15:50:10");
-    Update update = new Update(null, "CMPSC", "20211", 14, 0, 0, someTime);
+    Update update = new Update(null, "CMPSC", "20211", 14, 0, 0, someTime, true);
     when(updateCollection.save(any())).thenReturn(update);
 
     // Act
@@ -120,15 +181,14 @@ public class UpdateCourseDataJobTests {
             ucsbapiQuarterService,
             jobRateLimit);
     job.accept(ctx);
-
-    // Assert
+    assertSavedUpdateComplete(true);
 
     String expected =
         """
                 Updating courses from 20211 to 20211 for 1 subjects
                 Updating courses for [CMPSC 20211]
                 14 new sections saved, 0 sections updated, 0 errors, last update: 2022-03-05T15:50:10
-                Saved update: Update(_id=null, subjectArea=CMPSC, quarter=20211, saved=14, updated=0, errors=0, lastUpdate=2022-03-05T15:50:10)
+                Saved update: Update(_id=null, subjectArea=CMPSC, quarter=20211, saved=14, updated=0, errors=0, lastUpdate=2022-03-05T15:50:10, complete=true)
                 Finished updating courses""";
 
     assertEquals(expected, jobStarted.getLog());
@@ -168,7 +228,7 @@ public class UpdateCourseDataJobTests {
     when(ucsbapiQuarterService.isQuarterInRegistrationPass(anyString())).thenReturn(false);
 
     LocalDateTime someTime = LocalDateTime.parse("2022-03-05T15:50:10");
-    Update update = new Update(null, "MATH", "20211", 2, 1, 0, someTime);
+    Update update = new Update(null, "MATH", "20211", 2, 1, 0, someTime, true);
     when(updateCollection.save(any())).thenReturn(update);
 
     // Act
@@ -186,15 +246,14 @@ public class UpdateCourseDataJobTests {
             ucsbapiQuarterService,
             jobRateLimit);
     job.accept(ctx);
-
-    // Assert
+    assertSavedUpdateComplete(true);
 
     String expected =
         """
                 Updating courses from 20211 to 20211 for 1 subjects
                 Updating courses for [MATH 20211]
                 2 new sections saved, 1 sections updated, 0 errors, last update: 2022-03-05T15:50:10
-                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=2, updated=1, errors=0, lastUpdate=2022-03-05T15:50:10)
+                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=2, updated=1, errors=0, lastUpdate=2022-03-05T15:50:10, complete=true)
                 Finished updating courses""";
 
     assertEquals(expected, jobStarted.getLog());
@@ -227,7 +286,7 @@ public class UpdateCourseDataJobTests {
     when(ucsbapiQuarterService.isQuarterInRegistrationPass(anyString())).thenReturn(false);
 
     LocalDateTime someTime = LocalDateTime.parse("2022-03-05T15:50:10");
-    Update update = new Update(null, "MATH", "20211", 0, 0, 1, someTime);
+    Update update = new Update(null, "MATH", "20211", 0, 0, 1, someTime, false);
     when(updateCollection.save(any())).thenReturn(update);
 
     // Act
@@ -245,6 +304,7 @@ public class UpdateCourseDataJobTests {
             ucsbapiQuarterService,
             jobRateLimit);
     job.accept(ctx);
+    assertSavedUpdateComplete(false);
 
     // Assert
 
@@ -252,9 +312,11 @@ public class UpdateCourseDataJobTests {
         """
                 Updating courses from 20211 to 20211 for 1 subjects
                 Updating courses for [MATH 20211]
+                Failed updating subject=MATH quarter=20211 enrollCode=%s: java.lang.IllegalArgumentException: Testing Exception Handling!
                 0 new sections saved, 0 sections updated, 1 errors, last update: 2022-03-05T15:50:10
-                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=0, updated=0, errors=1, lastUpdate=2022-03-05T15:50:10)
-                Finished updating courses""";
+                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=0, updated=0, errors=1, lastUpdate=2022-03-05T15:50:10, complete=false)
+                Finished updating courses"""
+            .formatted(section0.getSection().getEnrollCode());
 
     assertEquals(expected, jobStarted.getLog());
   }
@@ -291,7 +353,7 @@ public class UpdateCourseDataJobTests {
     when(ucsbapiQuarterService.isQuarterInRegistrationPass(anyString())).thenReturn(false);
 
     LocalDateTime someTime = LocalDateTime.parse("2022-03-05T15:50:10");
-    Update update = new Update(null, "MATH", "20211", 0, 1, 1, someTime);
+    Update update = new Update(null, "MATH", "20211", 0, 1, 0, someTime, true);
     when(updateCollection.save(any())).thenReturn(update);
 
     // Act
@@ -317,7 +379,7 @@ public class UpdateCourseDataJobTests {
                 Updating courses from 20211 to 20211 for 1 subjects
                 Updating courses for [MATH 20211]
                 0 new sections saved, 1 sections updated, 0 errors, last update: 2022-03-05T15:50:10
-                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=0, updated=1, errors=1, lastUpdate=2022-03-05T15:50:10)
+                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=0, updated=1, errors=0, lastUpdate=2022-03-05T15:50:10, complete=true)
                 Finished updating courses""";
 
     assertEquals(expected, jobStarted.getLog());
@@ -361,7 +423,7 @@ public class UpdateCourseDataJobTests {
     when(ucsbapiQuarterService.isQuarterInRegistrationPass(eq("20211"))).thenReturn(true);
 
     LocalDateTime someTime = LocalDateTime.parse("2022-03-05T15:50:10");
-    Update update = new Update(null, "MATH", "20211", 0, 1, 1, someTime);
+    Update update = new Update(null, "MATH", "20211", 0, 1, 0, someTime, true);
     when(updateCollection.save(any())).thenReturn(update);
 
     EnrollmentDataPoint edp = updatedSection.getEnrollmentDataPoint();
@@ -390,7 +452,7 @@ public class UpdateCourseDataJobTests {
                 Updating courses from 20211 to 20211 for 1 subjects
                 Updating courses for [MATH 20211]
                 0 new sections saved, 1 sections updated, 0 errors, last update: 2022-03-05T15:50:10
-                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=0, updated=1, errors=1, lastUpdate=2022-03-05T15:50:10)
+                Saved update: Update(_id=null, subjectArea=MATH, quarter=20211, saved=0, updated=1, errors=0, lastUpdate=2022-03-05T15:50:10, complete=true)
                 Finished updating courses""";
 
     assertEquals(expected, jobStarted.getLog());
@@ -517,5 +579,35 @@ public class UpdateCourseDataJobTests {
     assertThrows(JobCancelledException.class, () -> updateCourseDataJob.accept(cancellingCtx));
 
     verify(convertedSectionCollection, never()).findOneByQuarterAndEnrollCode(any(), any());
+  }
+
+  @Test
+  void getter_tests() {
+    var jobTest =
+        UpdateCourseDataJob.builder()
+            .start_quarterYYYYQ("20211")
+            .end_quarterYYYYQ("20211")
+            .subjects(List.of("CMPSC"))
+            .ucsbCurriculumService(ucsbCurriculumService)
+            .convertedSectionCollection(convertedSectionCollection)
+            .updateCollection(updateCollection)
+            .isStaleService(isStaleService)
+            .ifStale(false)
+            .enrollmentDataPointRepository(enrollmentDataPointRepository)
+            .ucsbapiQuarterService(ucsbapiQuarterService)
+            .jobRateLimit(jobRateLimit)
+            .build();
+
+    assertEquals("20211", jobTest.getStart_quarterYYYYQ());
+    assertEquals("20211", jobTest.getEnd_quarterYYYYQ());
+    assertEquals(List.of("CMPSC"), jobTest.getSubjects());
+    assertEquals(ucsbCurriculumService, jobTest.getUcsbCurriculumService());
+    assertEquals(convertedSectionCollection, jobTest.getConvertedSectionCollection());
+    assertEquals(updateCollection, jobTest.getUpdateCollection());
+    assertEquals(isStaleService, jobTest.getIsStaleService());
+    assertEquals(false, jobTest.isIfStale());
+    assertEquals(enrollmentDataPointRepository, jobTest.getEnrollmentDataPointRepository());
+    assertEquals(ucsbapiQuarterService, jobTest.getUcsbapiQuarterService());
+    assertEquals(jobRateLimit, jobTest.getJobRateLimit());
   }
 }
