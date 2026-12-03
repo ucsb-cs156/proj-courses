@@ -94,6 +94,31 @@ describe("BasicLayout tests", () => {
     ).not.toBeInTheDocument();
   });
 
+  test("shows outage banners when systemInfo has no data", async () => {
+    axiosMock.onGet("/api/systemInfo").reply(200);
+    axiosMock.onGet("/api/actuator/health").reply(503, healthFixtures.bothDown);
+
+    renderLayout();
+
+    await waitFor(() =>
+      expect(
+        queryClient.getQueryState("systemInfo").dataUpdateCount,
+      ).toBeGreaterThan(0),
+    );
+    expect(queryClient.getQueryData("systemInfo")).toBeUndefined();
+    await waitFor(() =>
+      expect(screen.getByTestId("AppNavbar-systemMessage-0")).toHaveTextContent(
+        "The course database (MongoDB) is currently unavailable",
+      ),
+    );
+    expect(screen.getByTestId("AppNavbar-systemMessage-1")).toHaveTextContent(
+      "The user database (SQL) is currently unavailable",
+    );
+    expect(
+      screen.queryByTestId("AppNavbar-systemMessage-2"),
+    ).not.toBeInTheDocument();
+  });
+
   test("shows outage banners ahead of the messages from systemInfo", async () => {
     axiosMock
       .onGet("/api/systemInfo")
