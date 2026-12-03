@@ -105,6 +105,25 @@ describe("utils/systemInfo tests", () => {
       expect(result2.current.data).toEqual(systemInfoFixtures.showingBoth);
     });
 
+    test("useSystemInfo caches data for 24 hours", async () => {
+      const wrapper = ({ children }) => (
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      );
+
+      axiosMock
+        .onGet("/api/systemInfo")
+        .reply(200, systemInfoFixtures.showingBoth);
+
+      renderHook(() => useSystemInfo(), { wrapper });
+
+      const { options } = queryClient.getQueryCache().find("systemInfo");
+      const twentyFourHoursMs = 24 * 60 * 60 * 1000;
+      expect(options.staleTime).toBe(twentyFourHoursMs);
+      expect(options.cacheTime).toBe(twentyFourHoursMs);
+    });
+
     test("systemInfo when API unreachable", async () => {
       const wrapper = ({ children }) => (
         <QueryClientProvider client={queryClient}>
