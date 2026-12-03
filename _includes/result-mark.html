@@ -7,12 +7,23 @@
     folder   the report's folder on the site, with a slash at both ends,
              e.g. "/stryker/" or "/prs/867/stryker/"
 
-  Uses report_results, assigned at the top of index.md.
+  Before the mark, the report's main number, e.g. "99.5%", when the folder's
+  report-result.json has one (report_score; ucsb-cs156/workflows#96).
+
+  Uses report_results and report_scores, assigned at the top of index.md.
 
   The output starts with a space, so that the mark does not touch the link.
 {%- endcomment -%}
 {%- capture mark_passed -%}|{{ include.folder }}=passed|{%- endcapture -%}
 {%- capture mark_failed -%}|{{ include.folder }}=failed|{%- endcapture -%}
-{%- if report_results contains mark_passed %} <span role="img" aria-label="passed" title="The run that made this report passed.">✅</span>
-{%- elsif report_results contains mark_failed %} <span role="img" aria-label="failed" title="The run that made this report failed.">❌</span>
+{%- comment -%} Variables are shared by every include, so start empty. {%- endcomment -%}
+{%- assign report_score = "" -%}
+{%- capture score_key -%}|{{ include.folder }}={%- endcapture -%}
+{%- if report_scores contains score_key -%}
+  {%- assign report_score = report_scores | split: score_key | last | split: "|" | first -%}
+{%- endif -%}
+{%- if report_results contains mark_passed -%}
+  {%- if report_score != "" %} <span class="score" title="The main number of this report: see the notes at the end of this page.">{{ report_score }}%</span>{% endif %} <span role="img" aria-label="passed" title="The run that made this report passed.">✅</span>
+{%- elsif report_results contains mark_failed -%}
+  {%- if report_score != "" %} <span class="score" title="The main number of this report: see the notes at the end of this page.">{{ report_score }}%</span>{% endif %} <span role="img" aria-label="failed" title="The run that made this report failed.">❌</span>
 {%- endif -%}

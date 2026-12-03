@@ -17,6 +17,10 @@ table, th, td {
   border-collapse: collapse;
 }
 tbody tr:nth-child(even) {background-color: #f2f2f2;}
+.badges img {vertical-align: middle;}
+ul.badges {list-style: none; padding-left: 0;}
+ul.badges li {margin: 4px 0;}
+.closed-prs td:nth-child(1), .closed-prs td:nth-child(5) {white-space: nowrap;}
 </style>
 
 {% comment %}
@@ -24,7 +28,7 @@ tbody tr:nth-child(even) {background-color: #f2f2f2;}
   workflow 01 or 04 to gh-pages within a minute or two (ucsb-cs156/workflows#92).
   Its time zone is the one in _config.yml.
 {% endcomment %}
-<p>Published {{ site.time | date: "%a %-d %b %Y, %H:%M %Z" }}.</p>
+<p>Published {{ site.time | date: "%a %-d %b %Y, %H:%M %Z" }}. The badges on this page are live; everything else is as of that time.</p>
 
 * Source Repo: <https://github.com/{{site.repo}}>
   * gh-pages branch: <https://github.com/{{site.repo}}/tree/gh-pages>
@@ -49,13 +53,56 @@ tbody tr:nth-child(even) {background-color: #f2f2f2;}
   We collect the results once, as "|<folder>=<result>|", for example
   "|/prs/867/stryker/=passed|" or "|/stryker/=failed-no-report|".  The cells
   (see _includes) then do a cheap substring test.
+
+  The header can also have the report's main number, report_score: 99.5 (a
+  percentage; ucsb-cs156/workflows#96).  Those are collected the same way, as
+  "|<folder>=<score>|", in report_scores; see _includes/result-mark.html.
 {% endcomment %}
 {%- assign report_results = "|" -%}
+{%- assign report_scores = "|" -%}
 {%- for p in site.pages -%}
   {%- if p.report_result -%}
     {%- capture report_results -%}{{ report_results }}{{ p.dir }}={{ p.report_result }}{%- if p.report_written == false -%}-no-report{%- endif -%}|{%- endcapture -%}
+    {%- if p.report_score -%}
+      {%- capture report_scores -%}{{ report_scores }}{{ p.dir }}={{ p.report_score }}|{%- endcapture -%}
+    {%- endif -%}
   {%- endif -%}
 {%- endfor %}
+
+## Status of main
+
+{% comment %}
+  Badges, which the reader's browser fetches each time the page is opened
+  (ucsb-cs156/workflows#93).  The first four come from shields.io; check-runs
+  counts the check runs of the newest commit on main, including those of
+  GitHub Actions (github/checks-status does not see those, so it is not used).
+  The list below them has GitHub's own badge for each workflow that runs on
+  pushes to main: workflows 01 and 04 put that list into _config.yml as
+  main_workflows (python/main_workflows.py).
+{% endcomment %}
+{%- assign gh = "https://github.com/" | append: site.repo -%}
+{%- assign shields = "https://img.shields.io/github" %}
+<p class="badges">
+<a href="{{ gh }}/commits/main"><img alt="Checks of the newest commit on main" src="{{ shields }}/check-runs/{{ site.repo }}/main?label=main"></a>
+<a href="{{ gh }}/commits/main"><img alt="Last commit to main" src="{{ shields }}/last-commit/{{ site.repo }}/main"></a>
+<a href="{{ gh }}/pulls"><img alt="Number of open pull requests" src="{{ shields }}/issues-pr/{{ site.repo }}?label=open%20PRs"></a>
+<a href="{{ gh }}/graphs/commit-activity"><img alt="Commits per week" src="{{ shields }}/commit-activity/w/{{ site.repo }}?label=commits"></a>
+</p>
+
+The first badge counts only the checks of the newest commit on main. A workflow
+that did not run for that commit, because the commit did not touch its files,
+is not counted, so the list below shows the last run of each workflow on main.
+
+{% if site.main_workflows.size > 0 -%}
+<details>
+<summary>Last run of each workflow on main ({{ site.main_workflows.size }})</summary>
+<ul class="badges">
+{%- for wf in site.main_workflows %}
+<li><a href="{{ gh }}/actions/workflows/{{ wf.file }}?query=branch%3Amain+event%3Apush"><img alt="Last run of {{ wf.name | escape }} on main" src="{{ gh }}/actions/workflows/{{ wf.file }}/badge.svg?branch=main&amp;event=push"></a></li>
+{%- endfor %}
+</ul>
+</details>
+{%- endif %}
 
 ## Documentation
 
@@ -117,7 +164,55 @@ tbody tr:nth-child(even) {background-color: #f2f2f2;}
 {% assign build_pages = site.static_files | where: "name", "build.html" | map: "path" | join: "|" %}
 {% assign published_reports = "|" | append: index_pages | append: "|" | append: mutation_pages | append: "|" | append: build_pages | append: "|" %}
 
-In these tables, a hyphen (**-**) means that the pull request does not touch that
+### Status of pull requests
+
+{% comment %}
+  Live badges from shields.io for each open pull request (ucsb-cs156/workflows#94).
+  label= (empty) leaves only the value; the column heading says what it is.
+  Checks is by the head commit (headRefOid), which is the commit of the newest
+  reports, since the page is published again on every push to a pull request.
+  Behind main needs the branch to be in this repository, so a pull request
+  from a fork gets a hyphen there.
+{% endcomment %}
+{%- assign shields = "https://img.shields.io/github" %}
+<table>
+<thead>
+<tr>
+<th>PR</th>
+<th>Title</th>
+<th>Branch</th>
+<th>Author</th>
+<th>State</th>
+<th>Checks</th>
+<th>Behind main</th>
+<th>Updated</th>
+</tr>
+</thead>
+<tbody>
+{% for pr in site.pull_requests %}
+<tr>
+<td><a href="{{pr.url}}">PR {{pr.number}}</a></td>
+<td>{{pr.title | escape}}</td>
+<td>{{pr.headRefName}}</td>
+<td>{{pr.author.login}}</td>
+<td><a href="{{pr.url}}"><img alt="State of PR {{pr.number}}" src="{{ shields }}/pulls/detail/state/{{ site.repo }}/{{ pr.number }}?label="></a></td>
+<td><a href="{{pr.url}}/checks"><img alt="Checks of PR {{pr.number}}" src="{{ shields }}/check-runs/{{ site.repo }}/{{ pr.headRefOid }}?label="></a></td>
+{% if pr.isCrossRepository -%}
+<td title="The branch of this PR is in a fork, so this page cannot compare it with main.">-</td>
+{%- else -%}
+<td><a href="https://github.com/{{ site.repo }}/compare/{{ pr.headRefName | uri_escape }}...main"><img alt="Commits on main that PR {{pr.number}} does not have" src="{{ shields }}/commits-difference/{{ site.repo }}?base={{ pr.headRefName | url_encode }}&amp;head=main&amp;label="></a></td>
+{%- endif %}
+<td><a href="{{pr.url}}"><img alt="Last update of PR {{pr.number}}" src="{{ shields }}/pulls/detail/last-update/{{ site.repo }}/{{ pr.number }}?label="></a></td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+State, Checks, Behind main and Updated are live, so they can be newer than the
+rest of this page: a pull request merged since the page was published is still
+listed, but its State already says merged.
+
+In the two report tables below, a hyphen (**-**) means that the pull request does not touch that
 part of the code, so no new report was generated for it; the report for the main
 branch, in the tables above, still applies. **N/A** (not available) means that a
 report is expected but has not been published: the workflow may still be running,
@@ -193,9 +288,61 @@ For ✅ and ❌, see the notes at the end of this page.
 </tbody>
 </table>
 
+## Recently Closed Pull Requests
+
+{% comment %}
+  The pull requests closed or merged in the last closed_pull_requests_days
+  days whose reports are still on the site (ucsb-cs156/workflows#95).  Workflows
+  01 and 04 put them into _config.yml as closed_pull_requests, newest first.
+  Workflow 01 removes the folder prs/<number>/ of a pull request that many days
+  after it was closed; once the folder is gone, the pull request is left out
+  here by itself, since published_reports no longer has anything under it.
+{% endcomment %}
+{%- assign closed_shown = 0 -%}
+{%- for pr in site.closed_pull_requests -%}
+  {%- capture pr_folder -%}|/prs/{{ pr.number }}/{%- endcapture -%}
+  {%- if published_reports contains pr_folder -%}{%- assign closed_shown = closed_shown | plus: 1 -%}{%- endif -%}
+{%- endfor %}
+{% if closed_shown > 0 -%}
+The pull requests closed in the last {{ site.closed_pull_requests_days }} days whose
+reports are still on this site.
+
+<table class="closed-prs">
+<thead>
+<tr>
+<th>PR</th>
+<th>Title</th>
+<th>Author</th>
+<th>State</th>
+<th>Closed</th>
+<th>Reports still on this site</th>
+</tr>
+</thead>
+<tbody>
+{%- for pr in site.closed_pull_requests -%}
+{%- capture pr_folder -%}|/prs/{{ pr.number }}/{%- endcapture -%}
+{%- if published_reports contains pr_folder %}
+<tr>
+<td><a href="{{pr.url}}">PR {{pr.number}}</a></td>
+<td>{{pr.title | escape}}</td>
+<td>{{pr.author.login}}</td>
+<td><a href="{{pr.url}}"><img alt="State of PR {{pr.number}}" src="https://img.shields.io/github/pulls/detail/state/{{ site.repo }}/{{ pr.number }}?label="></a></td>
+<td>{{ pr.closedAt | date: "%a %-d %b %Y" }}</td>
+<td>{% include closed-pr-reports.html number=pr.number %}</td>
+</tr>
+{%- endif -%}
+{%- endfor %}
+</tbody>
+</table>
+{%- else -%}
+No pull request closed in the last {{ site.closed_pull_requests_days | default: 7 }} days has reports on this site.
+{%- endif %}
+
 ## Notes
 
-* A ✅ or a ❌ after a link, in any of the tables, shows whether the run that made that report passed or failed. **N/A ❌** means that the latest run failed before it wrote a report. A link without a mark is a report whose workflow did not record how its run ended.
+* The badges come from [shields.io](https://shields.io) and, for the workflows on main, from GitHub. Your browser fetches them each time the page is opened, so they are current, but a change can take a few minutes to show: each badge is cached for a short while.
+* The **Checks** badge of a pull request is about the checks of its newest commit. A ✅ or ❌ after a report is about the run that made that report, which can be older, or part of a rebuild of the whole site, so the two can disagree.
+* A ✅ or a ❌ after a link, in any of the tables, shows whether the run that made that report passed or failed. The number before it is the report's main figure: instruction coverage for jacoco, mutation coverage for pitest, statement coverage for coverage, and the mutation score for stryker. It is rounded to one decimal, but never up to 100%. **N/A ❌** means that the latest run failed before it wrote a report. A link without a mark is a report whose workflow did not record how its run ended.
 * If a cell in the PR tables says "N/A" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
 * You can also check the contents of the [gh-pages branch of this repo](https://github.com/{{site.repo}}/tree/gh-pages) to see whether it has the appropriate directory.
 * A report that is linked for a PR may come from an earlier commit of that PR, if later commits did not touch that part of the code.

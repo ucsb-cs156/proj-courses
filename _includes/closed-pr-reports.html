@@ -1,0 +1,28 @@
+{%- comment -%}
+  The reports of a closed pull request that are still on the site, as links
+  separated by " · ", each with its mark (see _includes/result-mark.html), for
+  the section "Recently Closed Pull Requests" of index.md
+  (ucsb-cs156/workflows#95).  A report that is not on the site is left out.
+
+  Parameter:
+    number   the number of the pull request
+
+  Uses published_reports and report_results, assigned in index.md.
+
+  The reports, in the order of the tables of open pull requests, as
+  "<entry page>><link target>><label>", the same three values that the cells of
+  those tables pass to _includes/report-cell.html.
+{%- endcomment -%}
+{%- assign closed_pr_reports = "javadoc/index.html>javadoc>javadoc|chromatic/index.html>chromatic>storybook|chromatic/build.html>chromatic/build.html>build info|jacoco/index.html>jacoco>jacoco|pitest/index.html>pitest>pitest|coverage/index.html>coverage>coverage|stryker/mutation.html>stryker/mutation.html>stryker|storybook-coverage/index.html>storybook-coverage>Storybook Coverage" | split: "|" -%}
+{%- assign closed_pr_links = 0 -%}
+{%- for report in closed_pr_reports -%}
+  {%- assign report_parts = report | split: ">" -%}
+  {%- capture needle -%}|/prs/{{ include.number }}/{{ report_parts[0] }}|{%- endcapture -%}
+  {%- if published_reports contains needle -%}
+    {%- assign report_folder_name = report_parts[0] | split: "/" | first -%}
+    {%- capture report_folder -%}/prs/{{ include.number }}/{{ report_folder_name }}/{%- endcapture -%}
+    {%- if closed_pr_links > 0 %} · {% endif -%}
+    <a href="prs/{{ include.number }}/{{ report_parts[1] }}">{{ report_parts[2] }}</a>{%- include result-mark.html folder=report_folder -%}
+    {%- assign closed_pr_links = closed_pr_links | plus: 1 -%}
+  {%- endif -%}
+{%- endfor -%}
