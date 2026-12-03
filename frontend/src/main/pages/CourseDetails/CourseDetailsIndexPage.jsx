@@ -9,8 +9,6 @@ import GradeHistoryGraphs from "main/components/GradeHistory/GradeHistoryGraph";
 import FinalExamCard from "main/components/Finals/FinalExamCard";
 import EnrollmentHistoryGraph from "main/components/EnrollmentHistory/EnrollmentHistoryGraph";
 
-const selectedEnrollmentLineColors = ["#0d6efd"];
-
 export default function CourseDetailsIndexPage() {
   // Stryker disable next-line all : Can't test state because hook is internal
   let { qtr, enrollCode } = useParams();
@@ -75,7 +73,7 @@ export default function CourseDetailsIndexPage() {
   );
   const { data: enrollmentHistory } = useBackend(
     [
-      `/api/enrollment/search?startQtr=${qtr}&endQtr=${qtr}&subjectArea=${subjectArea}&courseNumber=${trimmedCourseNumber}&enrollCd=${enrollCode}`,
+      `/api/enrollment/search?startQtr=${qtr}&endQtr=${qtr}&subjectArea=${subjectArea}&courseNumber=${trimmedCourseNumber}`,
     ],
     {
       method: "GET",
@@ -85,14 +83,10 @@ export default function CourseDetailsIndexPage() {
         endQtr: qtr,
         subjectArea: subjectArea,
         courseNumber: trimmedCourseNumber,
-        enrollCd: enrollCode,
       },
     },
     [],
-    { enabled: Boolean(subjectArea && trimmedCourseNumber && enrollCode) },
-  );
-  const selectedEnrollmentHistory = enrollmentHistory.filter(
-    (dataPoint) => dataPoint.enrollCd === enrollCode,
+    { enabled: Boolean(subjectArea && trimmedCourseNumber) },
   );
 
   return (
@@ -108,14 +102,11 @@ export default function CourseDetailsIndexPage() {
           cardProps={{ className: "py-1 my-4" }}
         />
 
-        {moreDetails && <CourseDetailsTable details={[moreDetails]} />}
-        {moreDetails && <CourseDescriptionTable course={moreDetails} />}
         {moreDetails && (
-          <EnrollmentHistoryGraph
-            data={selectedEnrollmentHistory}
-            lineColors={selectedEnrollmentLineColors}
-          />
+          <CourseDetailsTable details={[moreDetails]} showSession />
         )}
+        {moreDetails && <CourseDescriptionTable course={moreDetails} />}
+        {moreDetails && <EnrollmentHistoryGraph data={enrollmentHistory} />}
         {gradeHistory && <GradeHistoryGraphs gradeHistory={gradeHistory} />}
       </div>
     </BasicLayout>

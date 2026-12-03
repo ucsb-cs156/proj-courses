@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter } from "react-router-dom";
 import axios from "axios";
@@ -140,7 +140,6 @@ describe("CourseDetailsIndexPage tests", () => {
           endQtr: "20221",
           subjectArea: "CHEM",
           courseNumber: "184",
-          enrollCd: "06619",
         },
       })
       .reply(() => [200, enrollmentHistoryResponse]);
@@ -178,6 +177,22 @@ describe("CourseDetailsIndexPage tests", () => {
     expect(screen.getByText("2:00 PM - 3:15 PM")).toBeInTheDocument();
   });
 
+  test("renders session column after Instructor", async () => {
+    renderPage();
+
+    expect(
+      await screen.findByText("Course Details for CHEM 184 W22"),
+    ).toBeInTheDocument();
+
+    const testid = "CourseDetailsTable";
+    const headerRow = screen.getByTestId(`${testid}-header-group-0`);
+    const headers = within(headerRow)
+      .getAllByRole("columnheader")
+      .map((header) => header.textContent);
+
+    expect(headers.slice(-2)).toEqual(["Instructor", "Session"]);
+  });
+
   test("Calls grade history api correctly and displays correct information", async () => {
     renderPage();
 
@@ -206,7 +221,6 @@ describe("CourseDetailsIndexPage tests", () => {
       endQtr: "20221",
       subjectArea: "CHEM",
       courseNumber: "184",
-      enrollCd: "06619",
     });
   });
 
@@ -216,22 +230,29 @@ describe("CourseDetailsIndexPage tests", () => {
     expect(await screen.findByText("06619 - Section 0100")).toBeInTheDocument();
   });
 
-  test("filters enrollment history graph to the selected enroll code", async () => {
+  test("displays enrollment history for all sections", async () => {
     renderPage();
 
     expect(await screen.findByText("06619 - Section 0100")).toBeInTheDocument();
-    expect(screen.queryByText("07617 - Section 0101")).not.toBeInTheDocument();
-    expect(screen.queryByText("07625 - Section 0102")).not.toBeInTheDocument();
+    expect(screen.queryByText("07617 - Section 0101")).toBeInTheDocument();
+    expect(screen.queryByText("07625 - Section 0102")).toBeInTheDocument();
   });
 
-  test("renders the selected enrollment history line in blue", async () => {
+  test("renders each section line with a different color", async () => {
     const { container } = renderPage();
 
     expect(await screen.findByText("06619 - Section 0100")).toBeInTheDocument();
-    expect(container.querySelector(".recharts-line-curve")).toHaveAttribute(
-      "stroke",
-      "#0d6efd",
-    );
+
+    await waitFor(() => {
+      const lines = container.querySelectorAll(".recharts-line-curve");
+
+      expect(lines).toHaveLength(3);
+
+      const colors = Array.from(lines, (line) => line.getAttribute("stroke"));
+
+      expect(colors).not.toContain(null);
+      expect(new Set(colors).size).toBe(3);
+    });
   });
 
   test("renders enrollment history graph between course description and grade history", async () => {
