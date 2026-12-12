@@ -69,6 +69,35 @@ ul.badges li {margin: 4px 0;}
   {%- endif -%}
 {%- endfor %}
 
+{% comment %}
+  Which reports are actually published?  site.static_files lists every file on
+  the gh-pages branch, and GitHub Pages rebuilds this page on every push to it,
+  so this is always in step with what is there.  We collect the entry pages of
+  the reports once; each table cell (see _includes/report-cell.html) then does
+  a cheap substring test.  Every path is enclosed in "|" so that a test cannot
+  match part of a longer path.
+{% endcomment -%}
+{%- assign index_pages = site.static_files | where: "name", "index.html" | map: "path" | join: "|" -%}
+{%- assign mutation_pages = site.static_files | where: "name", "mutation.html" | map: "path" | join: "|" -%}
+{%- assign build_pages = site.static_files | where: "name", "build.html" | map: "path" | join: "|" -%}
+{%- assign published_reports = "|" | append: index_pages | append: "|" | append: mutation_pages | append: "|" | append: build_pages | append: "|" %}
+
+{% comment %}
+  The Storybooks that the site hosts itself (workflows 52 and 54,
+  ucsb-cs156/workflows#119) have a column once the site has one: in the table for
+  main when main has one, in the table for the pull requests when main or any pull
+  request has one.
+
+  A project gets those two workflows in the same change that makes Chromatic
+  (workflow 55) start only by hand on a pull request.  So a site with such a
+  Storybook says "not run yet" where a pull request has no Chromatic build, and
+  any other site says "N/A", as before.
+{% endcomment %}
+{%- assign storybook_main = false -%}
+{%- if published_reports contains "|/storybook/index.html|" -%}{%- assign storybook_main = true -%}{%- endif -%}
+{%- assign storybook_prs = false -%}
+{%- if published_reports contains "/storybook/index.html|" -%}{%- assign storybook_prs = true -%}{%- endif %}
+
 ## Status of main
 
 {% comment %}
@@ -110,13 +139,18 @@ is not counted, so the list below shows the last run of each workflow on main.
 <thead>
 <tr>
 <th colspan="1" style="text-align:center">Backend</th>
-<th colspan="2" style="text-align:center">Frontend (Storybook/Chromatic)</th>
+<th colspan="{% if storybook_main %}3{% else %}2{% endif %}" style="text-align:center">Frontend (Storybook/Chromatic)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 {% include main-report-cell.html folder="javadoc" href="javadoc" label="javadoc" %}
+{%- if storybook_main %}
+{% include main-report-cell.html folder="storybook" href="storybook" label="storybook" %}
+{% include main-report-cell.html folder="chromatic" href="chromatic" label="chromatic sb" %}
+{%- else %}
 {% include main-report-cell.html folder="chromatic" href="chromatic" label="storybook" %}
+{%- endif %}
 {% include main-report-cell.html folder="chromatic" href="chromatic/build.html" label="build info" %}
 </tr>
 </tbody>
@@ -167,19 +201,6 @@ is not counted, so the list below shows the last run of each workflow on main.
 </table>
 
 ## Open Pull Requests
-
-{% comment %}
-  Which reports are actually published?  site.static_files lists every file on
-  the gh-pages branch, and GitHub Pages rebuilds this page on every push to it,
-  so this is always in step with what is there.  We collect the entry pages of
-  the reports once; each table cell (see _includes/report-cell.html) then does
-  a cheap substring test.  Every path is enclosed in "|" so that a test cannot
-  match part of a longer path.
-{% endcomment %}
-{% assign index_pages = site.static_files | where: "name", "index.html" | map: "path" | join: "|" %}
-{% assign mutation_pages = site.static_files | where: "name", "mutation.html" | map: "path" | join: "|" %}
-{% assign build_pages = site.static_files | where: "name", "build.html" | map: "path" | join: "|" %}
-{% assign published_reports = "|" | append: index_pages | append: "|" | append: mutation_pages | append: "|" | append: build_pages | append: "|" %}
 
 ### Status of pull requests
 
@@ -239,8 +260,10 @@ In the two report tables below, a hyphen (**-**) means that the pull request doe
 part of the code, so no new report was generated for it; the report for the main
 branch, in the tables above, still applies. **N/A** (not available) means that a
 report is expected but has not been published: the workflow may still be running,
-or it may have failed. (For the Storybook links it can also mean that no story is
-affected by the pull request.) Hovering over such a cell shows the same explanation.
+or it may have failed. {% if storybook_prs %}**Not run yet** means that Chromatic has not run on the
+pull request: someone starts it by hand when the pull request is ready for code review
+(see the notes at the end of this page).{% else %}(For the Storybook links it can also mean that no story is
+affected by the pull request.){% endif %} Hovering over such a cell shows the same explanation.
 For ✅ and ❌, see the notes at the end of this page.
 
 ### Documentation for PRs
@@ -250,15 +273,21 @@ For ✅ and ❌, see the notes at the end of this page.
 <tr>
 <th colspan="3" style="text-align:center">Pull Request</th>
 <th colspan="1" style="text-align:center">Backend</th>
-<th colspan="2" style="text-align:center">Frontend (Storybook/Chromatic)</th>
+<th colspan="{% if storybook_prs %}3{% else %}2{% endif %}" style="text-align:center">Frontend (Storybook/Chromatic)</th>
 </tr>
 <tr>
 <th>PR</th>
 <th>Branch</th>
 <th>Author</th>
 <th>Javadoc</th>
+{%- if storybook_prs %}
+<th>Storybook</th>
+<th>Chromatic Storybook</th>
+<th>Chromatic build info</th>
+{%- else %}
 <th>storybook</th>
 <th>build info</th>
+{%- endif %}
 </tr>
 </thead>
 <tbody>
@@ -268,8 +297,11 @@ For ✅ and ❌, see the notes at the end of this page.
 <td>{{pr.headRefName}}</td>
 <td>{{pr.author.login}}</td>
 {% include report-cell.html pr=pr file="javadoc/index.html" href="javadoc" label="javadoc" part="backend" touched=pr.backend %}
-{% include report-cell.html pr=pr file="chromatic/index.html" href="chromatic" label="chromatic sb" part="frontend" touched=pr.frontend %}
-{% include report-cell.html pr=pr file="chromatic/build.html" href="chromatic/build.html" label="build info" part="frontend" touched=pr.frontend %}
+{%- if storybook_prs %}
+{% include report-cell.html pr=pr file="storybook/index.html" href="storybook" label="storybook" part="frontend" touched=pr.frontend %}
+{%- endif %}
+{% include report-cell.html pr=pr file="chromatic/index.html" href="chromatic" label="chromatic sb" part="frontend" touched=pr.frontend by_hand=storybook_prs %}
+{% include report-cell.html pr=pr file="chromatic/build.html" href="chromatic/build.html" label="build info" part="frontend" touched=pr.frontend by_hand=storybook_prs %}
 </tr>
 {% endfor %}
 </tbody>
@@ -374,6 +406,9 @@ No pull request closed in the last {{ site.closed_pull_requests_days | default: 
 * A ✅ or a ❌ after a link, in any of the tables, shows whether the run that made that report passed or failed. The number before it is the report's main figure: instruction coverage for jacoco, mutation coverage for pitest, statement coverage for coverage, the mutation score for stryker, and the share of components that have a story for Storybook Coverage. It is rounded to one decimal (for Storybook Coverage, to a whole percent), but never up to 100%. Storybook Coverage fails when it is below the minimum that the repository sets, if any. **N/A ❌** means that the latest run failed before it wrote a report. A link without a mark is a report whose workflow did not record how its run ended.
 {%- if accessibility_prs %}
 * The number for **Accessibility** is the share of the stories in this project's Storybook in which automated checks (axe-core) found no violation of [WCAG 2.1](https://www.w3.org/TR/WCAG21/), Levels A and AA, as a whole percent. The check fails when that is below the minimum that the repository sets, if any; so a ✅ can come with violations, which the report lists. Neither ✅ nor 100% shows that the application conforms to WCAG: automated checks find only some kinds of problems, and only in what has a story.
+{%- endif %}
+{%- if storybook_prs %}
+* **Storybook** is the project's Storybook, built on every push and hosted on this site. **Chromatic** also compares a picture of each story with the previous one. It is billed by the picture, so on a pull request it runs only when someone starts it: when the pull request is ready for code review, and again if the frontend changes after that. To start it, open [workflow 55](https://github.com/{{site.repo}}/actions/workflows/55-chromatic-pr.yml), press **Run workflow**, choose **the branch of the pull request** (not main), and press the green button. The pull request then gets the label "Chromatic Has Run", and keeps it when more commits are pushed.
 {%- endif %}
 * If a cell in the PR tables says "N/A" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
 * You can also check the contents of the [gh-pages branch of this repo](https://github.com/{{site.repo}}/tree/gh-pages) to see whether it has the appropriate directory.
