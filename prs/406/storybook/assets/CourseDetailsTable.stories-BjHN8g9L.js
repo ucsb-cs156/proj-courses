@@ -1,0 +1,5 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./CourseDetailsTable-nMnoisSw.js";import{n as a,t as o}from"./personalSectionsFixtures-C1ysuuoC.js";var s,c,l,u,d,f;function p(){return(p=e((()=>{t(),r(),o(),s=n(),c={title:`components/CourseDetails/CourseDetailsTable`,component:i},l=e=>(0,s.jsx)(i,{...e}),u=l.bind({}),u.args={details:[]},d=l.bind({}),d.args={details:a.threePersonalSections},f=[`Empty`,`threeCourses`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <CourseDetailsTable {...args} />;
+}`,...u.parameters?.docs?.source}}},d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`args => {
+  return <CourseDetailsTable {...args} />;
+}`,...d.parameters?.docs?.source}}}})))()}p();export{u as Empty,f as __namedExportsOrder,c as default,d as threeCourses};

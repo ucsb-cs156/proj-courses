@@ -1,0 +1,5 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./jsx-runtime-ATHzeHXA.js";import{n,t as r}from"./OurPagination-DoUEg4SY.js";var i,a,o,s,c,l;function u(){return(u=e((()=>{n(),i=t(),a={title:`components/Utils/OurPagination`,component:r},o=e=>(0,i.jsx)(r,{...e}),s=o.bind({}),s.args={totalPages:10,maxPages:5,updateActivePage:e=>{console.log(`Now on page ${e}`)}},c=o.bind({}),c.args={totalPages:5,maxPages:10,updateActivePage:e=>{console.log(`Now on page ${e}`)}},l=[`Total_10_Max_5`,`Total_5_Max_10`],s.parameters={...s.parameters,docs:{...s.parameters?.docs,source:{originalSource:`args => {
+  return <OurPagination {...args} />;
+}`,...s.parameters?.docs?.source}}},c.parameters={...c.parameters,docs:{...c.parameters?.docs,source:{originalSource:`args => {
+  return <OurPagination {...args} />;
+}`,...c.parameters?.docs?.source}}}})))()}u();export{s as Total_10_Max_5,c as Total_5_Max_10,l as __namedExportsOrder,a as default};
