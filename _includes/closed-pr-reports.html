@@ -13,7 +13,7 @@
   "<entry page>><link target>><label>", the same three values that the cells of
   those tables pass to _includes/report-cell.html.
 {%- endcomment -%}
-{%- assign closed_pr_reports = "javadoc/index.html>javadoc>javadoc|chromatic/index.html>chromatic>storybook|chromatic/build.html>chromatic/build.html>build info|jacoco/index.html>jacoco>jacoco|pitest/index.html>pitest>pitest|coverage/index.html>coverage>coverage|stryker/mutation.html>stryker/mutation.html>stryker|storybook-coverage/index.html>storybook-coverage>Storybook Coverage" | split: "|" -%}
+{%- assign closed_pr_reports = "javadoc/index.html>javadoc>javadoc|chromatic/index.html>chromatic>storybook|chromatic/build.html>chromatic/build.html>build info|jacoco/index.html>jacoco>jacoco|pitest/index.html>pitest>pitest|coverage/index.html>coverage>coverage|stryker/mutation.html>stryker/mutation.html>stryker|storybook-coverage/index.html>storybook-coverage>Storybook Coverage|accessibility/index.html>accessibility>accessibility" | split: "|" -%}
 {%- assign closed_pr_links = 0 -%}
 {%- for report in closed_pr_reports -%}
   {%- assign report_parts = report | split: ">" -%}

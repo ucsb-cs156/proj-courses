@@ -122,13 +122,24 @@ is not counted, so the list below shows the last run of each workflow on main.
 </tbody>
 </table>
 
+{% comment %}
+  The Accessibility column (ucsb-cs156/workflows#120) is only there when the
+  site has a result of workflow 38: in the table for main when main has one, in
+  the table for the pull requests when main or any pull request has one.  A
+  project that does not run workflow 38 does not get a column of N/A.
+{% endcomment %}
+{%- assign accessibility_main = false -%}
+{%- if report_results contains "|/accessibility/=" -%}{%- assign accessibility_main = true -%}{%- endif -%}
+{%- assign accessibility_prs = false -%}
+{%- if report_results contains "/accessibility/=" -%}{%- assign accessibility_prs = true -%}{%- endif %}
+
 ## Test Coverage
 
 <table>
 <thead>
 <tr>
 <th colspan="2" style="text-align:center">Backend</th>
-<th colspan="3" style="text-align:center">Frontend</th>
+<th colspan="{% if accessibility_main %}4{% else %}3{% endif %}" style="text-align:center">Frontend</th>
 </tr>
 <tr>
 <th>Jacoco</th>
@@ -136,6 +147,9 @@ is not counted, so the list below shows the last run of each workflow on main.
 <th>Coverage</th>
 <th>Stryker</th>
 <th>Storybook Coverage</th>
+{%- if accessibility_main %}
+<th>Accessibility</th>
+{%- endif %}
 </tr>
 </thead>
 <tbody>
@@ -145,6 +159,9 @@ is not counted, so the list below shows the last run of each workflow on main.
 {% include main-report-cell.html folder="coverage" href="coverage" label="coverage" %}
 {% include main-report-cell.html folder="stryker" href="stryker/mutation.html" label="stryker" %}
 {% include main-report-cell.html folder="storybook-coverage" href="storybook-coverage" label="Storybook Coverage" %}
+{%- if accessibility_main %}
+{% include main-report-cell.html folder="accessibility" href="accessibility" label="accessibility" %}
+{%- endif %}
 </tr>
 </tbody>
 </table>
@@ -265,7 +282,7 @@ For ✅ and ❌, see the notes at the end of this page.
 <tr>
 <th colspan="3" style="text-align:center">Pull Request</th>
 <th colspan="2" style="text-align:center">Backend</th>
-<th colspan="3" style="text-align:center">Frontend</th>
+<th colspan="{% if accessibility_prs %}4{% else %}3{% endif %}" style="text-align:center">Frontend</th>
 </tr>
 <tr>
 <th>PR</th>
@@ -276,6 +293,9 @@ For ✅ and ❌, see the notes at the end of this page.
 <th>Coverage</th>
 <th>Stryker</th>
 <th>Storybook Coverage</th>
+{%- if accessibility_prs %}
+<th>Accessibility</th>
+{%- endif %}
 </tr>
 </thead>
 <tbody>
@@ -289,6 +309,9 @@ For ✅ and ❌, see the notes at the end of this page.
 {% include report-cell.html pr=pr file="coverage/index.html" href="coverage" label="coverage" part="frontend" touched=pr.frontend %}
 {% include report-cell.html pr=pr file="stryker/mutation.html" href="stryker/mutation.html" label="stryker" part="frontend source code (frontend/src)" touched=pr.frontendSrc %}
 {% include report-cell.html pr=pr file="storybook-coverage/index.html" href="storybook-coverage" label="Storybook Coverage" part="frontend source code (frontend/src)" touched=pr.frontendSrc %}
+{%- if accessibility_prs %}
+{% include report-cell.html pr=pr file="accessibility/index.html" href="accessibility" label="accessibility" part="frontend" touched=pr.frontend %}
+{%- endif %}
 </tr>
 {% endfor %}
 </tbody>
@@ -348,7 +371,10 @@ No pull request closed in the last {{ site.closed_pull_requests_days | default: 
 
 * The badges come from [shields.io](https://shields.io) and, for the workflows on main, from GitHub. Your browser fetches them each time the page is opened, so they are current, but a change can take a few minutes to show: each badge is cached for a short while.
 * The **Checks** badge of a pull request is about the checks of its newest commit. A ✅ or ❌ after a report is about the run that made that report, which can be older, or part of a rebuild of the whole site, so the two can disagree.
-* A ✅ or a ❌ after a link, in any of the tables, shows whether the run that made that report passed or failed. The number before it is the report's main figure: instruction coverage for jacoco, mutation coverage for pitest, statement coverage for coverage, and the mutation score for stryker. It is rounded to one decimal, but never up to 100%. **N/A ❌** means that the latest run failed before it wrote a report. A link without a mark is a report whose workflow did not record how its run ended.
+* A ✅ or a ❌ after a link, in any of the tables, shows whether the run that made that report passed or failed. The number before it is the report's main figure: instruction coverage for jacoco, mutation coverage for pitest, statement coverage for coverage, the mutation score for stryker, and the share of components that have a story for Storybook Coverage. It is rounded to one decimal (for Storybook Coverage, to a whole percent), but never up to 100%. Storybook Coverage fails when it is below the minimum that the repository sets, if any. **N/A ❌** means that the latest run failed before it wrote a report. A link without a mark is a report whose workflow did not record how its run ended.
+{%- if accessibility_prs %}
+* The number for **Accessibility** is the share of the stories in this project's Storybook in which automated checks (axe-core) found no violation of [WCAG 2.1](https://www.w3.org/TR/WCAG21/), Levels A and AA, as a whole percent. The check fails when that is below the minimum that the repository sets, if any; so a ✅ can come with violations, which the report lists. Neither ✅ nor 100% shows that the application conforms to WCAG: automated checks find only some kinds of problems, and only in what has a story.
+{%- endif %}
 * If a cell in the PR tables says "N/A" when you expect a report, check that the appropriate [Github Actions](https://github.com/{{site.repo}}/actions) workflow completed successfully.
 * You can also check the contents of the [gh-pages branch of this repo](https://github.com/{{site.repo}}/tree/gh-pages) to see whether it has the appropriate directory.
 * A report that is linked for a PR may come from an earlier commit of that PR, if later commits did not touch that part of the code.
