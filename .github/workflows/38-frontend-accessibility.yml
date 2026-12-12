@@ -1,0 +1,37 @@
+name: "38-frontend-accessibility: WCAG 2.1 AA check of the Storybook"
+
+# Checks every story of the Storybook against WCAG 2.1, Levels A and AA, and publishes a
+# report of the violations to this repo's GitHub Pages site, at accessibility/ (pushes to
+# main) or prs/<PR number>/accessibility/ (pull requests); see the "Accessibility" column
+# on the site's index page.
+#
+# This is a thin wrapper around the reusable workflow in ucsb-cs156/workflows;
+# see https://github.com/ucsb-cs156/workflows/blob/main/.github/workflows/38-frontend-accessibility.yml
+#
+# By default this workflow only *reports*; violations do not fail the check.  To make it
+# fail when fewer than, say, 80% of the stories are free of violations, add
+#     with:
+#       min_passing: 80
+# under the `uses:` line below, and ACCESSIBILITY_MIN_PASSING: 80 in 02-gh-pages-rebuild.yml.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [frontend/**, .github/workflows/38-frontend-accessibility.yml]
+  push:
+    branches: [main]
+    paths: [frontend/**, .github/workflows/38-frontend-accessibility.yml]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# contents: write is needed to publish the HTML report to the gh-pages branch.
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  call-frontend-accessibility:
+    uses: ucsb-cs156/workflows/.github/workflows/38-frontend-accessibility.yml@main
