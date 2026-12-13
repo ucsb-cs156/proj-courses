@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import axios from "axios";
 import AxiosMockAdapter from "axios-mock-adapter";
 import { QueryClient, QueryClientProvider } from "react-query";
@@ -83,7 +89,7 @@ describe("CSVDownloadsPage tests", () => {
   test("uses dropdowns for quarters, subject area, and course level", async () => {
     renderPage();
 
-    expect(await screen.findAllByLabelText("Quarter")).toHaveLength(2);
+    expect(await screen.findAllByLabelText("Quarter")).toHaveLength(3);
     const subjectAreaDropdown = screen.getByLabelText("Subject Area");
     const levelDropdown = screen.getByLabelText("Course Level");
     expect(subjectAreaDropdown).toBeInTheDocument();
@@ -202,6 +208,109 @@ describe("CSVDownloadsPage tests", () => {
     expect(assignMock).toHaveBeenCalledWith(
       "/api/courses/csv/byQuarterAndSubjectArea?yyyyq=20221&subjectArea=ANTH&level=U&omitSections=true&withTimeLocations=true",
     );
+  });
+
+  describe("enrollment downloads", () => {
+    const openEnrollmentSection = async () => {
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "Download enrollment data by Quarter",
+        }),
+      );
+    };
+
+    test("renders enrollment downloads section", async () => {
+      renderPage();
+      await openEnrollmentSection();
+
+      expect(
+        screen.getByText(
+          "Download enrollment data for all UCSB sections in a quarter.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    test("uses SingleQuarterDropdown to select an enrollment quarter", async () => {
+      renderPage();
+      await openEnrollmentSection();
+
+      const dropdown = screen.getByTestId("CSVDownloads.EnrollmentQuarter");
+      expect(dropdown).toBeInTheDocument();
+      expect(
+        screen.getByTestId("CSVDownloads.EnrollmentQuarter-option-0"),
+      ).toBeInTheDocument();
+
+      fireEvent.change(dropdown, { target: { value: "20242" } });
+      expect(dropdown).toHaveValue("20242");
+      expect(localStorage.getItem("CSVDownloads.EnrollmentQuarter")).toBe(
+        "20242",
+      );
+    });
+
+    test("restores the saved enrollment quarter from localStorage", async () => {
+      localStorage.setItem("CSVDownloads.EnrollmentQuarter", "20242");
+      renderPage();
+      await openEnrollmentSection();
+
+      await waitFor(() =>
+        expect(
+          screen.getByTestId("CSVDownloads.EnrollmentQuarter"),
+        ).toHaveValue("20242"),
+      );
+    });
+
+    test("defaults the enrollment quarter to the first quarter when nothing is saved", async () => {
+      // Use the same range as the systemInfo placeholder data, so the
+      // quarters on the first render match the quarters after loading.
+      axiosMock.onGet("/api/systemInfo").reply(200, {
+        ...systemInfoFixtures.showingNeither,
+        startQtrYYYYQ: "20221",
+        endQtrYYYYQ: "20222",
+      });
+      expect(localStorage.getItem("CSVDownloads.EnrollmentQuarter")).toBeNull();
+      renderPage();
+      await openEnrollmentSection();
+
+      expect(screen.getByTestId("CSVDownloads.EnrollmentQuarter")).toHaveValue(
+        "20221",
+      );
+    });
+
+    test("submitting enrollment form downloads selected quarter", async () => {
+      const { assignMock, browserLocation } = mockLocationAssign();
+      renderPage(browserLocation);
+      await openEnrollmentSection();
+
+      fireEvent.change(screen.getByTestId("CSVDownloads.EnrollmentQuarter"), {
+        target: { value: "20242" },
+      });
+      fireEvent.submit(screen.getByTestId("CSVDownloads.EnrollmentForm"));
+
+      expect(assignMock).toHaveBeenCalledTimes(1);
+      expect(assignMock).toHaveBeenCalledWith(
+        "/api/enrollment/csv/quarter?yyyyq=20242",
+      );
+    });
+
+    test("clicking Download CSV in the enrollment section downloads selected quarter", async () => {
+      const { assignMock, browserLocation } = mockLocationAssign();
+      renderPage(browserLocation);
+      await openEnrollmentSection();
+
+      fireEvent.change(screen.getByTestId("CSVDownloads.EnrollmentQuarter"), {
+        target: { value: "20241" },
+      });
+      const enrollmentForm = screen.getByTestId("CSVDownloads.EnrollmentForm");
+      const enrollmentButton = within(enrollmentForm).getByRole("button", {
+        name: "Download CSV",
+      });
+      fireEvent.click(enrollmentButton);
+
+      expect(assignMock).toHaveBeenCalledTimes(1);
+      expect(assignMock).toHaveBeenCalledWith(
+        "/api/enrollment/csv/quarter?yyyyq=20241",
+      );
+    });
   });
 
   test("uses default quarter range when systemInfo has no quarter data", async () => {

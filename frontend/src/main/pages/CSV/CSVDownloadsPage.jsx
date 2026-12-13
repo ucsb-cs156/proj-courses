@@ -16,6 +16,8 @@ const csvLevels = [
 ];
 // Stryker restore all
 
+const enrollmentQuarterControlId = "CSVDownloads.EnrollmentQuarter";
+
 export default function CSVDownloadsPage({
   browserLocation = window.location,
 }) {
@@ -46,6 +48,11 @@ export default function CSVDownloadsPage({
   const [level, setLevel] = useState("U");
   const [omitSections, setOmitSections] = useState(true);
   const [withTimeLocations, setWithTimeLocations] = useState(true);
+  // Start from the quarter saved in localStorage (if any), so the selection
+  // is restored after a page reload.
+  const [enrollmentQuarter, setEnrollmentQuarter] = useState(
+    () => localStorage.getItem(enrollmentQuarterControlId) || quarters[0].yyyyq,
+  );
 
   const byQuarterUrl = `/api/courses/csv/quarter?yyyyq=${encodeURIComponent(quarter)}`;
   const byQuarterAndSubjectUrl =
@@ -54,6 +61,7 @@ export default function CSVDownloadsPage({
     `&level=${encodeURIComponent(level)}` +
     `&omitSections=${omitSections}` +
     `&withTimeLocations=${withTimeLocations}`;
+  const byEnrollmentQuarterUrl = `/api/enrollment/csv/quarter?yyyyq=${encodeURIComponent(enrollmentQuarter)}`;
 
   const downloadCsv = (url) => {
     browserLocation.assign(url);
@@ -67,6 +75,11 @@ export default function CSVDownloadsPage({
   const handleQuarterSubjectSubmit = (e) => {
     e.preventDefault();
     downloadCsv(byQuarterAndSubjectUrl);
+  };
+
+  const handleEnrollmentSubmit = (e) => {
+    e.preventDefault();
+    downloadCsv(byEnrollmentQuarterUrl);
   };
 
   return (
@@ -156,6 +169,34 @@ export default function CSVDownloadsPage({
                   />
                 </Form.Group>
 
+                <Button type="submit" variant="primary">
+                  Download CSV
+                </Button>
+              </Form>
+            </Accordion.Body>
+          </Accordion.Item>
+
+          {/* Download Enrollment Data by Quarter */}
+          <Accordion.Item eventKey="enrollment-by-quarter">
+            <Accordion.Header>
+              Download enrollment data by Quarter
+            </Accordion.Header>
+            <Accordion.Body>
+              <p>
+                Download enrollment data for all UCSB sections in a quarter.
+              </p>
+              <Form
+                onSubmit={handleEnrollmentSubmit}
+                data-testid="CSVDownloads.EnrollmentForm"
+              >
+                <div className="mb-3">
+                  <SingleQuarterDropdown
+                    quarters={quarters}
+                    quarter={enrollmentQuarter}
+                    setQuarter={setEnrollmentQuarter}
+                    controlId={enrollmentQuarterControlId}
+                  />
+                </div>
                 <Button type="submit" variant="primary">
                   Download CSV
                 </Button>
