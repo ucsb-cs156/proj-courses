@@ -1,6 +1,6 @@
 {
-  "total": 129,
-  "passes": 99,
+  "total": 147,
+  "passes": 113,
   "notChecked": 0,
   "rules": [
     {
@@ -10,8 +10,8 @@
       "criteria": [
         "1.4.3"
       ],
-      "elements": 135,
-      "stories": 28
+      "elements": 164,
+      "stories": 32
     },
     {
       "code": "link-name",
@@ -21,8 +21,8 @@
         "2.4.4",
         "4.1.2"
       ],
-      "elements": 54,
-      "stories": 2
+      "elements": 81,
+      "stories": 3
     },
     {
       "code": "label",
