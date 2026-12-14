@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta http-equiv="Content-Type" content="text/html;charset=UTF-8">
+    <link rel="stylesheet" type="text/css" href="../style.css">
+</head>
+<body>
+
+
+<h1>MissingCourseDataJob.java</h1>
+
+<table class="src">
+
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_1'/>
+1
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_1'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>package edu.ucsb.cs156.courses.jobs;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_2'/>
+2
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_2'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_3'/>
+3
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_3'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import edu.ucsb.cs156.jobs.services.JobContext;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_4'/>
+4
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_4'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>import edu.ucsb.cs156.jobs.services.JobContextConsumer;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_5'/>
+5
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_5'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_6'/>
+6
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_6'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>/** A stable name lets concurrent searches recognize the same subject/quarter load. */</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_7'/>
+7
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_7'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>public record MissingCourseDataJob(String jobName, JobContextConsumer delegate)</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_8'/>
+8
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_8'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>    implements JobContextConsumer {</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_9'/>
+9
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_9'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_10'/>
+10
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_10'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  /** The name of a job that loads one subject for a quarter. */</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_11'/>
+11
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_11'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  public static String nameForSubject(String subject, String quarter) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_12'/>
+12
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_12'>1</a>
+<span>
+1. nameForSubject : replaced return value with &#34;&#34; for edu/ucsb/cs156/courses/jobs/MissingCourseDataJob::nameForSubject &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>    return &#34;Load missing course data: &#34; + subject + &#34; &#34; + quarter;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_13'/>
+13
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_13'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_14'/>
+14
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_14'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_15'/>
+15
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_15'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  /** The name of a job that loads every missing subject for a quarter. */</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_16'/>
+16
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_16'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  public static String nameForAllSubjects(String quarter) {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_17'/>
+17
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_17'>1</a>
+<span>
+1. nameForAllSubjects : replaced return value with &#34;&#34; for edu/ucsb/cs156/courses/jobs/MissingCourseDataJob::nameForAllSubjects &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>    return nameForSubject(&#34;all subjects&#34;, quarter);</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_18'/>
+18
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_18'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_19'/>
+19
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_19'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_20'/>
+20
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_20'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  @Override</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_21'/>
+21
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_21'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  public String getJobName() {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_22'/>
+22
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_22'>1</a>
+<span>
+1. getJobName : replaced return value with &#34;&#34; for edu/ucsb/cs156/courses/jobs/MissingCourseDataJob::getJobName &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>    return jobName;</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_23'/>
+23
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_23'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_24'/>
+24
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_24'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''></span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_25'/>
+25
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_25'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  @Override</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_26'/>
+26
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_26'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>  public void accept(JobContext context) throws Exception {</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_27'/>
+27
+</td>
+<td class='killed'>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_27'>1</a>
+<span>
+1. accept : removed call to edu/ucsb/cs156/jobs/services/JobContextConsumer::accept &rarr; KILLED<br/>
+
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class='killed'>    delegate.accept(context);</span></pre></td></tr>
+
+<tr>
+<td class='covered'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_28'/>
+28
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_28'></a>
+<span>
+</span>
+</span>
+</td>
+<td class='covered'><pre><span  class=''>  }</span></pre></td></tr>
+
+<tr>
+<td class='na'>
+<a name='org.pitest.mutationtest.report.html.SourceFile@733c01ab_29'/>
+29
+</td>
+<td class=''>
+<span class='pop'>
+<a href='#grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_29'></a>
+<span>
+</span>
+</span>
+</td>
+<td class=''><pre><span  class=''>}</span></pre></td></tr>
+
+
+
+<tr><td></td><td></td><td><h2>Mutations</h2></td></tr>
+
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@733c01ab_12'>12</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_12'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>nameForSubject<br/><b>Killed by : </b>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:nothingIsSubmittedWhileAJobForAllSubjectsIsActive()]</span></span> replaced return value with &#34;&#34; for edu/ucsb/cs156/courses/jobs/MissingCourseDataJob::nameForSubject &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@733c01ab_17'>17</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_17'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>nameForAllSubjects<br/><b>Killed by : </b>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:nothingIsSubmittedWhileAJobForAllSubjectsIsActive()]</span></span> replaced return value with &#34;&#34; for edu/ucsb/cs156/courses/jobs/MissingCourseDataJob::nameForAllSubjects &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@733c01ab_22'>22</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_22'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>getJobName<br/><b>Killed by : </b>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:missingSubjectSubmitsItsOwnJobAndDelegatesExecution()]</span></span> replaced return value with &#34;&#34; for edu/ucsb/cs156/courses/jobs/MissingCourseDataJob::getJobName &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+<tr>
+<td><a href='#org.pitest.mutationtest.report.html.SourceFile@733c01ab_27'>27</a></td> 
+<td></td>
+<td>
+
+<a name='grouporg.pitest.mutationtest.report.html.SourceFile@733c01ab_27'/> 
+
+<p class='KILLED'><span class='pop'>1.<span><b>1</b><br/><b>Location : </b>accept<br/><b>Killed by : </b>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:missingSubjectSubmitsItsOwnJobAndDelegatesExecution()]</span></span> removed call to edu/ucsb/cs156/jobs/services/JobContextConsumer::accept &rarr; KILLED</span>
+</div> 
+</td>
+</tr>
+
+</table>
+
+
+<h2>Active mutators</h2>
+<ul>
+<li class='mutator'>CONDITIONALS_BOUNDARY</li>
+<li class='mutator'>EMPTY_RETURNS</li>
+<li class='mutator'>FALSE_RETURNS</li>
+<li class='mutator'>INCREMENTS</li>
+<li class='mutator'>INVERT_NEGS</li>
+<li class='mutator'>MATH</li>
+<li class='mutator'>NEGATE_CONDITIONALS</li>
+<li class='mutator'>NULL_RETURNS</li>
+<li class='mutator'>PRIMITIVE_RETURNS</li>
+<li class='mutator'>TRUE_RETURNS</li>
+<li class='mutator'>VOID_METHOD_CALLS</li>
+
+</ul>
+
+<h2>Tests examined</h2>
+<ul>
+<li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:nothingIsSubmittedWhileAJobForAllSubjectsIsActive()] (0 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:metadataFailureDoesNotSubmitJob()] (0 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:nothingIsSubmittedWhileAJobForTheSubjectIsActive()] (0 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:nothingIsSubmittedWhenTheDataWasLoadedWhileWaitingForTheLock()] (2 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:subjectsThatAreLoadedOrAlreadyLoadingAreLeftOut()] (0 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:missingSubjectSubmitsItsOwnJobAndDelegatesExecution()] (1 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:severalMissingSubjectsShareOneJob()] (2 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:rejectedSubmissionIsReportedAndQueuedRowDoesNotSuppressRetries()] (1 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:failedSubmissionCleanupStillRestoresAuthenticatedContext()] (2 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests]/[method:aJobForAllSubjectsPreventsJobsForSingleSubjects()] (8 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[test-template:automaticSubmissionUsesFreshSystemContextAndRestoresRequest(boolean, boolean)]/[test-template-invocation:#3] (1 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[test-template:automaticSubmissionUsesFreshSystemContextAndRestoresRequest(boolean, boolean)]/[test-template-invocation:#2] (0 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[test-template:automaticSubmissionUsesFreshSystemContextAndRestoresRequest(boolean, boolean)]/[test-template-invocation:#4] (1 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[method:manualSubmissionAfterAutomaticLoadRetainsUserAttribution()] (1 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadServiceTests]/[test-template:automaticSubmissionUsesFreshSystemContextAndRestoresRequest(boolean, boolean)]/[test-template-invocation:#1] (8 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests]/[method:activeStatesPreventDuplicatesButTerminalStatesAllowRetry()] (37 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests]/[method:dispatchFailureMarksOnlyItsQueuedRowAndAllowsRetry()] (43 ms)</li><li>edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests.[engine:junit-jupiter]/[class:edu.ucsb.cs156.courses.services.CourseDataLoadConcurrencyTests]/[method:concurrentSearchesLoadEachSubjectOnceAndDifferentQuartersRemainIndependent()] (217 ms)</li>
+</ul>
+
+<br/>
+
+Report generated by <a href='https://pitest.org'>PIT</a> 1.22.1
+
+</body>
+</html>
