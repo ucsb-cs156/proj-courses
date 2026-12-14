@@ -26,11 +26,13 @@ import edu.ucsb.cs156.jobs.errors.JobCancelledException;
 import edu.ucsb.cs156.jobs.repositories.JobsRepository;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -156,6 +158,33 @@ public class UpdateCoursesServiceTests {
     verify(enrollmentDataPointRepository, times(1)).save(eq(edp0));
     verify(enrollmentDataPointRepository, times(1)).save(eq(edp1));
     verify(enrollmentDataPointRepository, times(2)).save(any());
+  }
+
+  @Test
+  void upsert_saves_a_missing_enrollment_count_as_unknown_without_an_error() throws Exception {
+    ConvertedSection section2 =
+        CoursePage.fromJSON(CoursePageFixtures.COURSE_PAGE_JSON_MATH3B).convertedSections().get(2);
+    section0.getSection().setEnrolledTotal(null);
+    section1.getSection().setEnrolledTotal(0);
+    section2.getSection().setEnrolledTotal(23);
+    when(ucsbapiQuarterService.isQuarterInRegistrationPass(eq("20211"))).thenReturn(true);
+    stubFindOne(section0, Optional.empty());
+    stubFindOne(section1, Optional.of(section1));
+    stubFindOne(section2, Optional.empty());
+    when(updateCollection.save(any())).thenReturn(savedUpdate);
+
+    updateCoursesService.upsert(List.of(section0, section1, section2), null, "20211", "MATH", true);
+
+    ArgumentCaptor<EnrollmentDataPoint> points = ArgumentCaptor.forClass(EnrollmentDataPoint.class);
+    verify(enrollmentDataPointRepository, times(3)).save(points.capture());
+    assertEquals(
+        Arrays.asList(null, 0, 23),
+        points.getAllValues().stream().map(EnrollmentDataPoint::getEnrollment).toList());
+    ArgumentCaptor<Update> update = ArgumentCaptor.forClass(Update.class);
+    verify(updateCollection).save(update.capture());
+    assertEquals(2, update.getValue().getSaved());
+    assertEquals(1, update.getValue().getUpdated());
+    assertEquals(0, update.getValue().getErrors());
   }
 
   @Test
