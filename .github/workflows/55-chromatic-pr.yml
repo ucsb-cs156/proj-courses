@@ -1,4 +1,18 @@
-name: "55-chromatic-pr: Update chromatic for a pr to main"
+name: "55-chromatic-pr: Run Chromatic for a pull request (by hand)"
+
+# Chromatic takes a picture of each story that the change can affect, and compares it
+# with the one of main.  It bills for each picture, so it does not run on every push.
+#
+# Start it when the pull request is ready for code review, and again if the pull request
+# changes after that: Actions, this workflow, "Run workflow", and under "Use workflow
+# from" choose THE BRANCH OF THE PULL REQUEST.  The pull request then gets the label
+# "Chromatic Has Run".
+#
+# To look at the Storybook while you work, use the one that workflow 54 publishes.
+#
+# This is a thin wrapper around the reusable workflow in ucsb-cs156/workflows;
+# see https://github.com/ucsb-cs156/workflows/blob/main/.github/workflows/55-chromatic-pr.yml
+
 on:
   workflow_dispatch:
     inputs:
@@ -6,25 +20,15 @@ on:
         description: "Force rebuild: build again even if Chromatic has already built this commit (can capture every story)"
         type: boolean
         default: false
-  pull_request:
-    branches:
-      - main
-    paths:
-      - frontend/**
-      # The gh-pages index page is not part of the Storybook; a change to it
-      # alone should not cost a Chromatic build.
-      - '!frontend/docs-index/**'
-      - .github/workflows/55-chromatic-pr.yml
 
 permissions:
   contents: write
-  pull-requests: read # a manual run looks up the pull request of its branch
+  pull-requests: write # look up the pull request of the branch, and label it
 
 jobs:
   call-chromatic-pr:
     uses: ucsb-cs156/workflows/.github/workflows/55-chromatic-pr.yml@main
     with:
-      # false for pushes and pull requests; the value of the checkbox for manual runs
       FORCE_REBUILD: ${{ inputs.force_rebuild || false }}
     secrets:
       CHROMATIC_PROJECT_TOKEN: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}

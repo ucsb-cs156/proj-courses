@@ -1,0 +1,29 @@
+name: "52-storybook-main-branch: Publish the Storybook of the main branch"
+
+# Builds the Storybook of main and publishes it to our GitHub Pages site, at storybook/.
+# Workflow 53 publishes one on chromatic.com too; this one needs no account and no token.
+#
+# This is a thin wrapper around the reusable workflow in ucsb-cs156/workflows;
+# see https://github.com/ucsb-cs156/workflows/blob/main/.github/workflows/52-storybook-main-branch.yml
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - frontend/**
+      # The gh-pages index page is not part of the Storybook
+      - '!frontend/docs-index/**'
+      - .github/workflows/52-storybook-main-branch.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # publish to the gh-pages branch
+
+jobs:
+  storybook-main:
+    uses: ucsb-cs156/workflows/.github/workflows/52-storybook-main-branch.yml@main

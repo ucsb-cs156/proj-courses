@@ -1,0 +1,33 @@
+name: "54-storybook-pr: Publish the Storybook of a pull request"
+
+# Builds the Storybook of a pull request and publishes it to our GitHub Pages site,
+# at prs/<PR number>/storybook/.  It runs on every push, and costs nothing.
+#
+# Chromatic, which also compares pictures of the stories, is workflow 55; start that
+# one by hand when the pull request is ready for code review.
+#
+# This is a thin wrapper around the reusable workflow in ucsb-cs156/workflows;
+# see https://github.com/ucsb-cs156/workflows/blob/main/.github/workflows/54-storybook-pr.yml
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - frontend/**
+      # The gh-pages index page is not part of the Storybook
+      - '!frontend/docs-index/**'
+      - .github/workflows/54-storybook-pr.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write # publish to the gh-pages branch
+  pull-requests: read # a manual run looks up the pull request of its branch
+
+jobs:
+  storybook-pr:
+    uses: ucsb-cs156/workflows/.github/workflows/54-storybook-pr.yml@main
