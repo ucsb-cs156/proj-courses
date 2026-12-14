@@ -208,6 +208,7 @@ export default function EnrollmentHistoryIndexPage() {
             <EnrollmentHistoryGraph
               key={key}
               title={title}
+              titleClassName="h5"
               data={data}
               lectureCapacity={capacity}
             />

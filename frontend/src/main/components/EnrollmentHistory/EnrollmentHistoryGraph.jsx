@@ -22,6 +22,7 @@ const EnrollmentHistoryGraph = ({
   data = [],
   lineColors = defaultLineColors,
   title = "Enrollment History",
+  titleClassName,
   includeTotalEnrollment = false,
   lectureCapacity,
 }) => {
@@ -32,7 +33,7 @@ const EnrollmentHistoryGraph = ({
 
   return (
     <div data-testid="enrollment-history-graph">
-      <h3 className="h5">{title}</h3>
+      <h3 className={titleClassName}>{title}</h3>
       <ResponsiveContainer width="100%" height={300}>
         <LineChart
           data={chartData}

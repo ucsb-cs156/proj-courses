@@ -294,11 +294,21 @@ describe("EnrollmentHistoryGraph tests", () => {
     const { container } = render(<EnrollmentHistoryGraph />);
 
     expect(screen.getByTestId("enrollment-history-graph")).toBeInTheDocument();
-    expect(screen.getByText("Enrollment History")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Enrollment History", level: 3 }),
+    ).not.toHaveAttribute("class");
     expect(
       screen.queryByText("undefined - Section undefined"),
     ).not.toBeInTheDocument();
     expect(container.querySelectorAll(".recharts-line")).toHaveLength(0);
+  });
+
+  test("renders the title with the given class name", () => {
+    render(<EnrollmentHistoryGraph title="SPRING 2026" titleClassName="h5" />);
+
+    expect(
+      screen.getByRole("heading", { name: "SPRING 2026", level: 3 }),
+    ).toHaveClass("h5", { exact: true });
   });
 
   test.each([

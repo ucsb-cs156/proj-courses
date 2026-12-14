@@ -418,11 +418,12 @@ describe("EnrollmentHistoryIndexPage tests", () => {
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     const graphs = await screen.findAllByTestId("enrollment-history-graph");
     expect(graphs).toHaveLength(3);
+    // The graphs have compact headings, since the page may show many of them.
     expect(
       within(graphs[0]).getByRole("heading", {
         name: "WINTER 2026",
       }),
-    ).toBeInTheDocument();
+    ).toHaveClass("h5");
     expect(
       await within(graphs[1]).findByRole("heading", {
         name: "SPRING 2026 - LEE A",
