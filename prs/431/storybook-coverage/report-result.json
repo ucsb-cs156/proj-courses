@@ -1,0 +1,6 @@
+---
+report_result: passed
+report_written: true
+report_score: 77
+---
+{"result": "passed", "report_written": true, "score": 77, "commit": "41b3a6bfda75fe517e7eba8b95762a9ea2ac10b8", "run": "https://github.com/ucsb-cs156/proj-courses/actions/runs/49418562717"}
