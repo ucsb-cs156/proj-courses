@@ -1,0 +1,4 @@
+import{a as e,n as t}from"./rolldown-runtime-DkW27tQK.js";import{t as n}from"./react-B6tGW3fj.js";import{t as r}from"./jsx-runtime-ATHzeHXA.js";import{n as i,t as a}from"./levelsFixtures-K3F8vTEK.js";import{n as o,t as s}from"./SingleLevelDropdown-DPC5XxcY.js";var c,l,u,d,f,p;function m(){return(m=t((()=>{c=e(n()),o(),i(),l=r(),u={title:`components/Levels/SingleLevelDropdown`,component:s},d=e=>{let[t,n]=(0,c.useState)(e.levels[1]);return(0,l.jsx)(s,{levels:t,setLevel:n,controlId:`SampleControlId`,label:`Level`,...e})},f=d.bind({}),f.args={levels:a},p=[`AllLevels`],f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`args => {
+  const [level, setLevel] = useState(args.levels[1]);
+  return <SingleLevelDropdown levels={level} setLevel={setLevel} controlId={"SampleControlId"} label={"Level"} {...args} />;
+}`,...f.parameters?.docs?.source}}}})))()}m();export{f as AllLevels,p as __namedExportsOrder,u as default};
