@@ -13,12 +13,10 @@ import { mswLoader } from 'msw-storybook-addon/csf3'
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 // Add all icons from the imported styles to the library
 library.add(fas, fab, far);
-
-const queryClient = new QueryClient();
 
 // For conditional decorators trick, see: https://github.com/storybookjs/storybook/issues/23237#issuecomment-1611351405 
 // Decorators are applied in order; the innermost decorator is applied first.
@@ -51,11 +49,17 @@ export const decorators = [
       <Story /> :
       <MemoryRouter><Story /></MemoryRouter>
   ),
-  (Story) => (
-    <QueryClientProvider client={queryClient}>
-      <Story />
-    </QueryClientProvider >
-  ),
+  (Story) => {
+    // Each story gets its own QueryClient. Storybook does not reload the page when you move from
+    // one story to another, so with a single shared client, a story could show data that was
+    // cached by the story before it.
+    const [queryClient] = useState(() => new QueryClient());
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Story />
+      </QueryClientProvider>
+    );
+  },
 ];
 
 
