@@ -1,0 +1,3 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./Footer-DemH-5d1.js";var a,o,s,c,l;function u(){return(u=e((()=>{t(),r(),a=n(),o={title:`components/Nav/Footer`,component:i},s=()=>(0,a.jsx)(i,{}),c=s.bind({}),l=[`Default`],c.parameters={...c.parameters,docs:{...c.parameters?.docs,source:{originalSource:`() => {
+  return <Footer />;
+}`,...c.parameters?.docs?.source}}}})))()}u();export{c as Default,l as __namedExportsOrder,o as default};
