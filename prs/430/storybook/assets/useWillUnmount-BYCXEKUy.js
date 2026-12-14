@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";function n(e){let t=(0,r.useRef)(e);return t.current=e,t}var r;function i(){return(i=e((()=>{r=t()})))()}function a(e){let t=n(e);(0,o.useEffect)(()=>()=>t.current(),[])}var o;function s(){return(s=e((()=>{i(),o=t()})))()}export{a as n,s as t};
