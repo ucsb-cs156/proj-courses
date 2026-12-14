@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";function t(e,t){return n(e.querySelectorAll(t))}var n;function r(){return(r=e((()=>{n=Function.prototype.bind.call(Function.prototype.call,[].slice)})))()}function i(e){return`${o}${e}`}function a(e){return`${s}${e}`}var o,s;function c(){return(c=e((()=>{o=`data-rr-ui-`,s=`rrUi`})))()}export{t as a,r as i,a as n,c as r,i as t};

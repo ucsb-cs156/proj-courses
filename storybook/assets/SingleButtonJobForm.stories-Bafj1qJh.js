@@ -1,0 +1,3 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,r as i}from"./iframe-CjKawjoo.js";import{n as a,t as o}from"./SingleButtonJobForm-ClZU_eQc.js";var s,c,l,u,d;function f(){return(f=e((()=>{t(),a(),r(),s=n(),c={title:`components/Jobs/SingleButtonJobForm`,component:o},l=e=>(0,s.jsx)(o,{...e}),u=l.bind({}),u.args={callback:()=>{i(`Submit was clicked`)},text:`Button`},d=[`Default`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <SingleButtonJobForm {...args} />;
+}`,...u.parameters?.docs?.source}}}})))()}f();export{u as Default,d as __namedExportsOrder,c as default};
