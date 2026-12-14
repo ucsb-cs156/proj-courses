@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";var t,n,r;function i(){return(i=e((()=>{t=/^(\d{1,3})([a-zA-Z]{0,2})$/,n=e=>e.match(t)?e.match(t)[1]:``,r=e=>e.match(t)?e.match(t)[2].toUpperCase():``})))()}export{i,n,r,t};
