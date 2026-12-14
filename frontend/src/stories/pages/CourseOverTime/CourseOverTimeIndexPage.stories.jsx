@@ -59,7 +59,7 @@ MissingData.parameters = {
   msw: [
     http.post("/api/public/course-data/ensure", () =>
       HttpResponse.json([
-        "Course data for GEOG in quarters W21, S21 has not been loaded. A background update is scheduled or already running. Please check back in 5 minutes.",
+        "Course data for ANTH in quarter W22 has not been loaded. A background update is scheduled or already running. Please check back in 5 minutes.",
       ]),
     ),
     ...Default.parameters.msw,
@@ -68,7 +68,8 @@ MissingData.parameters = {
 MissingData.play = async ({ canvas, userEvent }) => {
   await userEvent.click(await canvas.findByRole("button", { name: "Submit" }));
 
-  await expect(await canvas.findByRole("alert")).toHaveTextContent(
-    "Please check back in 5 minutes.",
-  );
+  // The toast with the request is an alert too, so look for the text
+  await expect(
+    await canvas.findByText(/Please check back in 5 minutes/),
+  ).toBeVisible();
 };
