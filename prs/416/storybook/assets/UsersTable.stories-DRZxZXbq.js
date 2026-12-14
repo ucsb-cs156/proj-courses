@@ -1,0 +1,5 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./usersFixtures-6a0-5myW.js";import{n as a,t as o}from"./UsersTable-CUO5I9lR.js";var s,c,l,u,d,f;function p(){return(p=e((()=>{t(),a(),i(),s=n(),c={title:`components/Users/UsersTable`,component:o},l=e=>(0,s.jsx)(o,{...e}),u=l.bind({}),u.args={users:[]},d=l.bind({}),d.args={users:r.threeUsers},f=[`Empty`,`ThreeUsers`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <UsersTable {...args} />;
+}`,...u.parameters?.docs?.source}}},d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`args => {
+  return <UsersTable {...args} />;
+}`,...d.parameters?.docs?.source}}}})))()}p();export{u as Empty,d as ThreeUsers,f as __namedExportsOrder,c as default};
