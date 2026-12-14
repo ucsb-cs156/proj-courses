@@ -47,6 +47,21 @@ public class UpdateCourseDataJobFactoryTests {
   }
 
   @Test
+  void test_createForSubjectsAndQuarter() {
+
+    // Act
+    UpdateCourseDataJob job =
+        factory.createForSubjectsAndQuarter(List.of("CMPSC", "MATH"), "20211", true);
+
+    // Assert
+    assertEquals(List.of("CMPSC", "MATH"), job.getSubjects());
+    assertEquals("20211", job.getStart_quarterYYYYQ());
+    assertEquals("20211", job.getEnd_quarterYYYYQ());
+    assertTrue(job.isIfStale());
+    assertSame(updateCoursesService, job.getUpdateCoursesService());
+  }
+
+  @Test
   void test_createForSubjectAndQuarterRange() {
 
     // Act

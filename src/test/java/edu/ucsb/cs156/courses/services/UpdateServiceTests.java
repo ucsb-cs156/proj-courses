@@ -8,7 +8,9 @@ import edu.ucsb.cs156.courses.documents.Update;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,5 +45,18 @@ public class UpdateServiceTests {
         .thenReturn(new PageImpl<>(new ArrayList<Update>()));
     Optional<LocalDateTime> optionalLastUpdate = updateService.getLastUpdate("CMPSC", "20221");
     assertEquals(Optional.empty(), optionalLastUpdate);
+  }
+
+  @Test
+  public void test_getLoadedSubjects() {
+    when(updateCollection.findLoadedSubjectsAndQuarters("20221", "20223"))
+        .thenReturn(
+            List.of(
+                Update.builder().subjectArea("CMPSC").quarter("20221").build(),
+                Update.builder().subjectArea("MATH").quarter("20223").build(),
+                Update.builder().subjectArea("MATH").quarter("20221").build()));
+    assertEquals(
+        Map.of("20221", Set.of("CMPSC", "MATH"), "20223", Set.of("MATH")),
+        updateService.getLoadedSubjects("20221", "20223"));
   }
 }

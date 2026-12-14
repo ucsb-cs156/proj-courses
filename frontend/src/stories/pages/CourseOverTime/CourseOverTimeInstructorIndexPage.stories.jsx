@@ -23,6 +23,7 @@ const Template = () => <CourseOverTimeInstructorIndexPage />;
 export const Default = Template.bind({});
 const parametersForSections = (sections) => ({
   msw: [
+    http.post("/api/public/course-data/ensure", () => HttpResponse.json([])),
     http.get("/api/UCSBSubjects/all", () => {
       return HttpResponse.json(ucsbSubjectsFixtures.threeSubjects, {
         status: 200,

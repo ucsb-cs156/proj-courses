@@ -22,6 +22,7 @@ const Template = () => <CourseOverTimeDescriptionIndexPage />;
 export const Default = Template.bind({});
 const parametersForSections = (sections) => ({
   msw: [
+    http.post("/api/public/course-data/ensure", () => HttpResponse.json([])),
     http.get("/api/public/description/search", ({ request }) => {
       toast(`Generated: ${request.method} ${request.url}`);
       return HttpResponse.json(sections, {
