@@ -1,0 +1,3 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./jsx-runtime-ATHzeHXA.js";import{n,t as r}from"./UsersSearchBar-hTUH_B6r.js";var i,a,o,s,c;function l(){return(l=e((()=>{n(),i=t(),a={title:`components/Users/UsersSearchBar`,component:r},o=e=>(0,i.jsx)(r,{...e}),s=o.bind({}),s.args={updateSearch:e=>{console.log(`updateSearch: ${e}`)}},c=[`Default`],s.parameters={...s.parameters,docs:{...s.parameters?.docs,source:{originalSource:`args => {
+  return <UsersSearchBar {...args} />;
+}`,...s.parameters?.docs?.source}}}})))()}l();export{s as Default,c as __namedExportsOrder,a as default};
