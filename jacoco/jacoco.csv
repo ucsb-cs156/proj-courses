@@ -47,7 +47,7 @@ courses,edu.ucsb.cs156.courses.services,GradeHistoryImportServiceImpl,0,434,0,22
 courses,edu.ucsb.cs156.courses.services,UCSBSubjectsService,0,102,0,0,0,26,0,5,0,5
 courses,edu.ucsb.cs156.courses.services,SystemInfoServiceImpl,0,73,0,4,0,22,0,6,0,4
 courses,edu.ucsb.cs156.courses.services,GrantedAuthoritiesService,0,21,0,0,0,7,0,3,0,3
-courses,edu.ucsb.cs156.courses.services,UpdateCoursesService,0,140,0,14,0,33,0,11,0,4
+courses,edu.ucsb.cs156.courses.services,UpdateCoursesService,0,145,0,16,0,33,0,12,0,4
 courses,edu.ucsb.cs156.courses.services,JobUserProviderImpl,0,26,0,4,0,5,0,5,0,3
 courses,edu.ucsb.cs156.courses.services,SystemInfoService,0,3,0,0,0,1,0,1,0,1
 courses,edu.ucsb.cs156.courses.services,UCSBCurriculumService.new TypeReference() {...},0,8,0,0,0,1,0,1,0,1
@@ -60,7 +60,7 @@ courses,edu.ucsb.cs156.courses.services,EnrollmentCSVService,0,20,0,2,0,5,0,4,0,
 courses,edu.ucsb.cs156.courses.services,UCSBSubjectsService.new TypeReference() {...},0,8,0,0,0,1,0,1,0,1
 courses,edu.ucsb.cs156.courses.services,UpdateService,0,38,0,2,0,9,0,3,0,2
 courses,edu.ucsb.cs156.courses.services,GradeHistoryImportServiceImpl.NullHeaderException,0,4,0,0,0,2,0,1,0,1
-courses,edu.ucsb.cs156.courses.services,UCSBCurriculumService,0,924,0,6,0,183,0,21,0,18
+courses,edu.ucsb.cs156.courses.services,UCSBCurriculumService,0,993,0,20,0,200,0,29,0,19
 courses,edu.ucsb.cs156.courses.services,SystemMessagesService,0,23,0,0,0,5,0,3,0,3
 courses,edu.ucsb.cs156.courses.utilities,CourseUtilities,0,86,0,7,0,18,0,7,0,2
 courses,edu.ucsb.cs156.courses.filters,RateLimitFilter,0,128,0,8,0,38,0,9,0,5

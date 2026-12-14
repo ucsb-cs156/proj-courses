@@ -7,6 +7,7 @@ import edu.ucsb.cs156.courses.documents.CoursePage;
 import edu.ucsb.cs156.courses.documents.GERequirement;
 import edu.ucsb.cs156.courses.documents.Primary;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +28,7 @@ import org.springframework.web.client.RestTemplate;
 
 /** Service object that wraps the UCSB Academic Curriculum API */
 @Service
-<span class="fc" id="L30">@Slf4j</span>
+<span class="fc" id="L31">@Slf4j</span>
 public class UCSBCurriculumService {
 
   @Autowired private ObjectMapper objectMapper;
@@ -38,15 +39,15 @@ public class UCSBCurriculumService {
   @Value(&quot;${app.ucsb.api.host}&quot;)
   private String apiHost;
 
-<span class="fc" id="L41">  private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);</span>
-<span class="fc" id="L42">  private static final Duration READ_TIMEOUT = Duration.ofSeconds(60);</span>
+<span class="fc" id="L42">  private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);</span>
+<span class="fc" id="L43">  private static final Duration READ_TIMEOUT = Duration.ofSeconds(60);</span>
 
-<span class="fc" id="L44">  private RestTemplate restTemplate = new RestTemplate();</span>
+<span class="fc" id="L45">  private RestTemplate restTemplate = new RestTemplate();</span>
 
-<span class="fc" id="L46">  public UCSBCurriculumService(RestTemplateBuilder restTemplateBuilder) throws Exception {</span>
-<span class="fc" id="L47">    restTemplate =</span>
-<span class="fc" id="L48">        restTemplateBuilder.connectTimeout(CONNECT_TIMEOUT).readTimeout(READ_TIMEOUT).build();</span>
-<span class="fc" id="L49">  }</span>
+<span class="fc" id="L47">  public UCSBCurriculumService(RestTemplateBuilder restTemplateBuilder) throws Exception {</span>
+<span class="fc" id="L48">    restTemplate =</span>
+<span class="fc" id="L49">        restTemplateBuilder.connectTimeout(CONNECT_TIMEOUT).readTimeout(READ_TIMEOUT).build();</span>
+<span class="fc" id="L50">  }</span>
 
   public static final String CURRICULUM_ENDPOINT =
       &quot;{apiHost}/academics/curriculums/v1/classes/search&quot;;
@@ -64,53 +65,86 @@ public class UCSBCurriculumService {
   public static final String GE_ENDPOINT = &quot;{apiHost}/students/lookups/v1/requirements&quot;;
 
   public String getJSON(String subjectArea, String quarter, String courseLevel) throws Exception {
+<span class="fc" id="L68">    return getJSON(subjectArea, quarter, courseLevel, 1);</span>
+  }
 
-<span class="fc" id="L68">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L69">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L70">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
-<span class="fc" id="L71">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
-<span class="fc" id="L72">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+  public String getJSON(String subjectArea, String quarter, String courseLevel, int pageNumber)
+      throws Exception {
 
-<span class="fc" id="L74">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L74">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L75">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L76">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
+<span class="fc" id="L77">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
+<span class="fc" id="L78">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L76">    String params =</span>
-<span class="fc" id="L77">        String.format(</span>
+<span class="fc" id="L80">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+
+<span class="fc" id="L82">    String params =</span>
+<span class="fc" id="L83">        String.format(</span>
             &quot;?quarter=%s&amp;subjectCode=%s&amp;objLevelCode=%s&amp;pageNumber=%d&amp;pageSize=%d&amp;includeClassSections=%s&quot;,
-<span class="fc" id="L79">            quarter, subjectArea, courseLevel, 1, 100, &quot;true&quot;);</span>
-<span class="fc" id="L80">    String url = CURRICULUM_ENDPOINT + params;</span>
+<span class="fc" id="L85">            quarter, subjectArea, courseLevel, pageNumber, 100, &quot;true&quot;);</span>
+<span class="fc" id="L86">    String url = CURRICULUM_ENDPOINT + params;</span>
 
-<span class="fc bfc" id="L82" title="All 2 branches covered.">    if (courseLevel.equals(&quot;A&quot;)) {</span>
-<span class="fc" id="L83">      params =</span>
-<span class="fc" id="L84">          String.format(</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">    if (courseLevel.equals(&quot;A&quot;)) {</span>
+<span class="fc" id="L89">      params =</span>
+<span class="fc" id="L90">          String.format(</span>
               &quot;?quarter=%s&amp;subjectCode=%s&amp;pageNumber=%d&amp;pageSize=%d&amp;includeClassSections=%s&quot;,
-<span class="fc" id="L86">              quarter, subjectArea, 1, 100, &quot;true&quot;);</span>
-<span class="fc" id="L87">      url = CURRICULUM_ENDPOINT + params;</span>
+<span class="fc" id="L92">              quarter, subjectArea, pageNumber, 100, &quot;true&quot;);</span>
+<span class="fc" id="L93">      url = CURRICULUM_ENDPOINT + params;</span>
     }
 
-<span class="fc" id="L90">    url = url.replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L96">    url = url.replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L92">    log.info(&quot;url=&quot; + url);</span>
+<span class="fc" id="L98">    log.info(&quot;url=&quot; + url);</span>
 
-<span class="fc" id="L94">    String retVal = &quot;&quot;;</span>
-<span class="fc" id="L95">    MediaType contentType = null;</span>
-<span class="fc" id="L96">    HttpStatus statusCode = null;</span>
+<span class="fc" id="L100">    String retVal = &quot;&quot;;</span>
+<span class="fc" id="L101">    MediaType contentType = null;</span>
+<span class="fc" id="L102">    HttpStatus statusCode = null;</span>
 
-<span class="fc" id="L98">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
-<span class="fc" id="L99">    contentType = re.getHeaders().getContentType();</span>
-<span class="fc" id="L100">    statusCode = (HttpStatus) re.getStatusCode();</span>
-<span class="fc" id="L101">    retVal = re.getBody();</span>
+<span class="fc" id="L104">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
+<span class="fc" id="L105">    contentType = re.getHeaders().getContentType();</span>
+<span class="fc" id="L106">    statusCode = (HttpStatus) re.getStatusCode();</span>
+<span class="fc" id="L107">    retVal = re.getBody();</span>
 
-<span class="fc" id="L103">    log.trace(&quot;json: {}&quot;, retVal);</span>
-<span class="fc" id="L104">    log.info(&quot;contentType: {} statusCode: {}&quot;, contentType, statusCode);</span>
-<span class="fc" id="L105">    return retVal;</span>
+<span class="fc" id="L109">    log.trace(&quot;json: {}&quot;, retVal);</span>
+<span class="fc" id="L110">    log.info(&quot;contentType: {} statusCode: {}&quot;, contentType, statusCode);</span>
+<span class="fc" id="L111">    return retVal;</span>
   }
 
   public List&lt;ConvertedSection&gt; getConvertedSections(
       String subjectArea, String quarter, String courseLevel) throws Exception {
-<span class="fc" id="L110">    String json = getJSON(subjectArea, quarter, courseLevel);</span>
-<span class="fc" id="L111">    CoursePage coursePage = objectMapper.readValue(json, CoursePage.class);</span>
-<span class="fc" id="L112">    List&lt;ConvertedSection&gt; result = coursePage.convertedSections();</span>
-<span class="fc" id="L113">    return result;</span>
+<span class="fc" id="L116">    List&lt;ConvertedSection&gt; result = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L117">    int pageNumber = 1;</span>
+<span class="fc" id="L118">    int coursesRead = 0;</span>
+<span class="fc" id="L119">    int totalCourses = -1;</span>
+
+    do {
+<span class="fc" id="L122">      String json = getJSON(subjectArea, quarter, courseLevel, pageNumber);</span>
+<span class="fc" id="L123">      CoursePage coursePage = objectMapper.readValue(json, CoursePage.class);</span>
+
+<span class="fc bfc" id="L125" title="All 2 branches covered.">      if (pageNumber == 1) {</span>
+<span class="fc" id="L126">        totalCourses = coursePage.getTotal();</span>
+      }
+
+<span class="fc bfc" id="L129" title="All 4 branches covered.">      if (coursePage.getPageNumber() != pageNumber || coursePage.getTotal() != totalCourses) {</span>
+<span class="fc" id="L130">        throw new IllegalStateException(&quot;Inconsistent course pagination&quot;);</span>
+      }
+
+<span class="fc" id="L133">      int coursesOnPage = coursePage.getClasses().size();</span>
+<span class="fc bfc" id="L134" title="All 4 branches covered.">      if (coursesOnPage == 0 &amp;&amp; coursesRead &lt; totalCourses) {</span>
+<span class="fc" id="L135">        throw new IllegalStateException(&quot;Course data ended before the reported total&quot;);</span>
+      }
+
+<span class="fc" id="L138">      coursesRead += coursesOnPage;</span>
+<span class="fc" id="L139">      result.addAll(coursePage.convertedSections());</span>
+<span class="fc" id="L140">      pageNumber++;</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">    } while (coursesRead &lt; totalCourses);</span>
+
+<span class="fc bfc" id="L143" title="All 2 branches covered.">    if (coursesRead != totalCourses) {</span>
+<span class="fc" id="L144">      throw new IllegalStateException(&quot;Course count does not match the reported total&quot;);</span>
+    }
+
+<span class="fc" id="L147">    return result;</span>
   }
 
   /**
@@ -142,7 +176,7 @@ public class UCSBCurriculumService {
    */
   public List&lt;Primary&gt; getPrimaries(String subjectArea, String quarter, String courseLevel)
       throws Exception {
-<span class="fc" id="L145">    return getCoursePage(subjectArea, quarter, courseLevel).getPrimaries();</span>
+<span class="fc" id="L179">    return getCoursePage(subjectArea, quarter, courseLevel).getPrimaries();</span>
   }
 
   /**
@@ -152,83 +186,83 @@ public class UCSBCurriculumService {
    */
   public CoursePage getCoursePage(String subjectArea, String quarter, String courseLevel)
       throws Exception {
-<span class="fc" id="L155">    String json = getJSON(subjectArea, quarter, courseLevel);</span>
-<span class="fc" id="L156">    return objectMapper.readValue(json, CoursePage.class);</span>
+<span class="fc" id="L189">    String json = getJSON(subjectArea, quarter, courseLevel);</span>
+<span class="fc" id="L190">    return objectMapper.readValue(json, CoursePage.class);</span>
   }
 
   public String getJSONByGE(String quarter, String area) throws Exception {
-<span class="fc" id="L160">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L161">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L162">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
-<span class="fc" id="L163">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
-<span class="fc" id="L164">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+<span class="fc" id="L194">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L195">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L196">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
+<span class="fc" id="L197">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
+<span class="fc" id="L198">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L166">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L200">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
 
-<span class="fc" id="L168">    String params =</span>
-<span class="fc" id="L169">        String.format(&quot;?quarter=%s&amp;areas=%s&amp;pageNumber=%d&amp;pageSize=%d&quot;, quarter, area, 1, 500);</span>
-<span class="fc" id="L170">    String url = (CURRICULUM_ENDPOINT + params).replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L202">    String params =</span>
+<span class="fc" id="L203">        String.format(&quot;?quarter=%s&amp;areas=%s&amp;pageNumber=%d&amp;pageSize=%d&quot;, quarter, area, 1, 500);</span>
+<span class="fc" id="L204">    String url = (CURRICULUM_ENDPOINT + params).replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L172">    log.info(&quot;url=&quot; + url);</span>
+<span class="fc" id="L206">    log.info(&quot;url=&quot; + url);</span>
 
-<span class="fc" id="L174">    String retVal = &quot;&quot;;</span>
-<span class="fc" id="L175">    MediaType contentType = null;</span>
-<span class="fc" id="L176">    HttpStatus statusCode = null;</span>
+<span class="fc" id="L208">    String retVal = &quot;&quot;;</span>
+<span class="fc" id="L209">    MediaType contentType = null;</span>
+<span class="fc" id="L210">    HttpStatus statusCode = null;</span>
 
-<span class="fc" id="L178">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
-<span class="fc" id="L179">    contentType = re.getHeaders().getContentType();</span>
-<span class="fc" id="L180">    statusCode = (HttpStatus) re.getStatusCode();</span>
-<span class="fc" id="L181">    retVal = re.getBody();</span>
+<span class="fc" id="L212">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
+<span class="fc" id="L213">    contentType = re.getHeaders().getContentType();</span>
+<span class="fc" id="L214">    statusCode = (HttpStatus) re.getStatusCode();</span>
+<span class="fc" id="L215">    retVal = re.getBody();</span>
 
-<span class="fc" id="L183">    log.trace(&quot;json: {}&quot;, retVal);</span>
-<span class="fc" id="L184">    log.info(&quot;contentType: {} statusCode: {}&quot;, contentType, statusCode);</span>
-<span class="fc" id="L185">    return retVal;</span>
+<span class="fc" id="L217">    log.trace(&quot;json: {}&quot;, retVal);</span>
+<span class="fc" id="L218">    log.info(&quot;contentType: {} statusCode: {}&quot;, contentType, statusCode);</span>
+<span class="fc" id="L219">    return retVal;</span>
   }
 
   public List&lt;Primary&gt; getPrimariesByGE(String quarter, String area) throws Exception {
-<span class="fc" id="L189">    return getCoursePageByGE(quarter, area).getPrimaries();</span>
+<span class="fc" id="L223">    return getCoursePageByGE(quarter, area).getPrimaries();</span>
   }
 
   /** GE counterpart of {@link #getCoursePage}. */
   public CoursePage getCoursePageByGE(String quarter, String area) throws Exception {
-<span class="fc" id="L194">    String json = getJSONByGE(quarter, area);</span>
-<span class="fc" id="L195">    return objectMapper.readValue(json, CoursePage.class);</span>
+<span class="fc" id="L228">    String json = getJSONByGE(quarter, area);</span>
+<span class="fc" id="L229">    return objectMapper.readValue(json, CoursePage.class);</span>
   }
 
   public String getSectionJSON(String subjectArea, String quarter, String courseLevel)
       throws Exception {
-<span class="fc" id="L200">    List&lt;ConvertedSection&gt; l = getConvertedSections(subjectArea, quarter, courseLevel);</span>
+<span class="fc" id="L234">    List&lt;ConvertedSection&gt; l = getConvertedSections(subjectArea, quarter, courseLevel);</span>
 
-<span class="fc" id="L202">    String arrayToJson = objectMapper.writeValueAsString(l);</span>
+<span class="fc" id="L236">    String arrayToJson = objectMapper.writeValueAsString(l);</span>
 
-<span class="fc" id="L204">    return arrayToJson;</span>
+<span class="fc" id="L238">    return arrayToJson;</span>
   }
 
   public String getSubjectsJSON() throws Exception {
 
-<span class="fc" id="L209">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L210">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L211">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
-<span class="fc" id="L212">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
-<span class="fc" id="L213">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+<span class="fc" id="L243">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L244">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L245">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
+<span class="fc" id="L246">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
+<span class="fc" id="L247">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L215">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L249">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
 
-<span class="fc" id="L217">    String url = SUBJECTS_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L251">    String url = SUBJECTS_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L219">    log.info(&quot;url=&quot; + url);</span>
+<span class="fc" id="L253">    log.info(&quot;url=&quot; + url);</span>
 
-<span class="fc" id="L221">    String retVal = &quot;&quot;;</span>
-<span class="fc" id="L222">    MediaType contentType = null;</span>
-<span class="fc" id="L223">    HttpStatus statusCode = null;</span>
+<span class="fc" id="L255">    String retVal = &quot;&quot;;</span>
+<span class="fc" id="L256">    MediaType contentType = null;</span>
+<span class="fc" id="L257">    HttpStatus statusCode = null;</span>
 
-<span class="fc" id="L225">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
-<span class="fc" id="L226">    contentType = re.getHeaders().getContentType();</span>
-<span class="fc" id="L227">    statusCode = (HttpStatus) re.getStatusCode();</span>
-<span class="fc" id="L228">    retVal = re.getBody();</span>
+<span class="fc" id="L259">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
+<span class="fc" id="L260">    contentType = re.getHeaders().getContentType();</span>
+<span class="fc" id="L261">    statusCode = (HttpStatus) re.getStatusCode();</span>
+<span class="fc" id="L262">    retVal = re.getBody();</span>
 
-<span class="fc" id="L230">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
-<span class="fc" id="L231">    return retVal;</span>
+<span class="fc" id="L264">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
+<span class="fc" id="L265">    return retVal;</span>
   }
 
   /**
@@ -237,38 +271,38 @@ public class UCSBCurriculumService {
    */
   public String getSection(String enrollCode, String quarter) throws Exception {
 
-<span class="fc" id="L240">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L241">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L242">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
-<span class="fc" id="L243">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
-<span class="fc" id="L244">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+<span class="fc" id="L274">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L275">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L276">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
+<span class="fc" id="L277">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
+<span class="fc" id="L278">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L246">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L280">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
 
-<span class="fc" id="L248">    String url = SECTION_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L282">    String url = SECTION_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L250">    log.info(&quot;url=&quot; + url);</span>
+<span class="fc" id="L284">    log.info(&quot;url=&quot; + url);</span>
 
-<span class="fc" id="L252">    Map&lt;String, String&gt; params = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L253">    params.put(&quot;quarter&quot;, quarter);</span>
-<span class="fc" id="L254">    params.put(&quot;enrollcode&quot;, enrollCode);</span>
+<span class="fc" id="L286">    Map&lt;String, String&gt; params = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L287">    params.put(&quot;quarter&quot;, quarter);</span>
+<span class="fc" id="L288">    params.put(&quot;enrollcode&quot;, enrollCode);</span>
 
-<span class="fc" id="L256">    String retVal = &quot;&quot;;</span>
-<span class="fc" id="L257">    MediaType contentType = null;</span>
-<span class="fc" id="L258">    HttpStatus statusCode = null;</span>
+<span class="fc" id="L290">    String retVal = &quot;&quot;;</span>
+<span class="fc" id="L291">    MediaType contentType = null;</span>
+<span class="fc" id="L292">    HttpStatus statusCode = null;</span>
 
-<span class="fc" id="L260">    ResponseEntity&lt;String&gt; re =</span>
-<span class="fc" id="L261">        restTemplate.exchange(url, HttpMethod.GET, entity, String.class, params);</span>
-<span class="fc" id="L262">    contentType = re.getHeaders().getContentType();</span>
-<span class="fc" id="L263">    statusCode = (HttpStatus) re.getStatusCode();</span>
-<span class="fc" id="L264">    retVal = re.getBody();</span>
+<span class="fc" id="L294">    ResponseEntity&lt;String&gt; re =</span>
+<span class="fc" id="L295">        restTemplate.exchange(url, HttpMethod.GET, entity, String.class, params);</span>
+<span class="fc" id="L296">    contentType = re.getHeaders().getContentType();</span>
+<span class="fc" id="L297">    statusCode = (HttpStatus) re.getStatusCode();</span>
+<span class="fc" id="L298">    retVal = re.getBody();</span>
 
-<span class="fc bfc" id="L266" title="All 2 branches covered.">    if (retVal.equals(&quot;null&quot;)) {</span>
-<span class="fc" id="L267">      retVal = &quot;{\&quot;error\&quot;: \&quot;Enroll code doesn't exist in that quarter.\&quot;}&quot;;</span>
+<span class="fc bfc" id="L300" title="All 2 branches covered.">    if (retVal.equals(&quot;null&quot;)) {</span>
+<span class="fc" id="L301">      retVal = &quot;{\&quot;error\&quot;: \&quot;Enroll code doesn't exist in that quarter.\&quot;}&quot;;</span>
     }
 
-<span class="fc" id="L270">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
-<span class="fc" id="L271">    return retVal;</span>
+<span class="fc" id="L304">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
+<span class="fc" id="L305">    return retVal;</span>
   }
 
   /**
@@ -278,124 +312,124 @@ public class UCSBCurriculumService {
    */
   public String getAllSections(String enrollCode, String quarter) throws Exception {
 
-<span class="fc" id="L281">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L282">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L283">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
-<span class="fc" id="L284">    headers.set(&quot;ucsb-api-version&quot;, &quot;3.0&quot;);</span>
-<span class="fc" id="L285">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+<span class="fc" id="L315">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L316">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L317">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
+<span class="fc" id="L318">    headers.set(&quot;ucsb-api-version&quot;, &quot;3.0&quot;);</span>
+<span class="fc" id="L319">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L287">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L321">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
 
-<span class="fc" id="L289">    String url = ALL_SECTIONS_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L323">    String url = ALL_SECTIONS_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L291">    log.info(&quot;url=&quot; + url);</span>
+<span class="fc" id="L325">    log.info(&quot;url=&quot; + url);</span>
 
-<span class="fc" id="L293">    Map&lt;String, String&gt; params = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L294">    params.put(&quot;quarter&quot;, quarter);</span>
-<span class="fc" id="L295">    params.put(&quot;enrollcode&quot;, enrollCode);</span>
+<span class="fc" id="L327">    Map&lt;String, String&gt; params = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L328">    params.put(&quot;quarter&quot;, quarter);</span>
+<span class="fc" id="L329">    params.put(&quot;enrollcode&quot;, enrollCode);</span>
 
-<span class="fc" id="L297">    String retVal = &quot;&quot;;</span>
-<span class="fc" id="L298">    MediaType contentType = null;</span>
-<span class="fc" id="L299">    HttpStatus statusCode = null;</span>
+<span class="fc" id="L331">    String retVal = &quot;&quot;;</span>
+<span class="fc" id="L332">    MediaType contentType = null;</span>
+<span class="fc" id="L333">    HttpStatus statusCode = null;</span>
 
-<span class="fc" id="L301">    ResponseEntity&lt;String&gt; re =</span>
-<span class="fc" id="L302">        restTemplate.exchange(url, HttpMethod.GET, entity, String.class, params);</span>
-<span class="fc" id="L303">    contentType = re.getHeaders().getContentType();</span>
-<span class="fc" id="L304">    statusCode = (HttpStatus) re.getStatusCode();</span>
-<span class="fc" id="L305">    retVal = re.getBody();</span>
+<span class="fc" id="L335">    ResponseEntity&lt;String&gt; re =</span>
+<span class="fc" id="L336">        restTemplate.exchange(url, HttpMethod.GET, entity, String.class, params);</span>
+<span class="fc" id="L337">    contentType = re.getHeaders().getContentType();</span>
+<span class="fc" id="L338">    statusCode = (HttpStatus) re.getStatusCode();</span>
+<span class="fc" id="L339">    retVal = re.getBody();</span>
 
-<span class="fc bfc" id="L307" title="All 2 branches covered.">    if (retVal.equals(&quot;null&quot;)) {</span>
-<span class="fc" id="L308">      retVal = &quot;{\&quot;error\&quot;: \&quot;Enroll code doesn't exist in that quarter.\&quot;}&quot;;</span>
+<span class="fc bfc" id="L341" title="All 2 branches covered.">    if (retVal.equals(&quot;null&quot;)) {</span>
+<span class="fc" id="L342">      retVal = &quot;{\&quot;error\&quot;: \&quot;Enroll code doesn't exist in that quarter.\&quot;}&quot;;</span>
     }
 
-<span class="fc" id="L311">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
-<span class="fc" id="L312">    return retVal;</span>
+<span class="fc" id="L345">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
+<span class="fc" id="L346">    return retVal;</span>
   }
 
   public String getJSONbyQtrEnrollCd(String quarter, String enrollCd) throws Exception {
 
-<span class="fc" id="L317">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L318">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L319">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
-<span class="fc" id="L320">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
-<span class="fc" id="L321">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+<span class="fc" id="L351">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L352">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L353">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
+<span class="fc" id="L354">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
+<span class="fc" id="L355">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L323">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L357">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
 
-<span class="fc" id="L325">    String url = &quot;{apiHost}/academics/curriculums/v3/classsection/&quot; + quarter + &quot;/&quot; + enrollCd;</span>
-<span class="fc" id="L326">    url = url.replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L359">    String url = &quot;{apiHost}/academics/curriculums/v3/classsection/&quot; + quarter + &quot;/&quot; + enrollCd;</span>
+<span class="fc" id="L360">    url = url.replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L328">    log.info(&quot;url=&quot; + url);</span>
+<span class="fc" id="L362">    log.info(&quot;url=&quot; + url);</span>
 
-<span class="fc" id="L330">    String retVal = &quot;&quot;;</span>
-<span class="fc" id="L331">    MediaType contentType = null;</span>
-<span class="fc" id="L332">    HttpStatus statusCode = null;</span>
+<span class="fc" id="L364">    String retVal = &quot;&quot;;</span>
+<span class="fc" id="L365">    MediaType contentType = null;</span>
+<span class="fc" id="L366">    HttpStatus statusCode = null;</span>
 
-<span class="fc" id="L334">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
-<span class="fc" id="L335">    contentType = re.getHeaders().getContentType();</span>
-<span class="fc" id="L336">    statusCode = (HttpStatus) re.getStatusCode();</span>
-<span class="fc" id="L337">    retVal = re.getBody();</span>
+<span class="fc" id="L368">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
+<span class="fc" id="L369">    contentType = re.getHeaders().getContentType();</span>
+<span class="fc" id="L370">    statusCode = (HttpStatus) re.getStatusCode();</span>
+<span class="fc" id="L371">    retVal = re.getBody();</span>
 
-<span class="fc" id="L339">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
-<span class="fc" id="L340">    return retVal;</span>
+<span class="fc" id="L373">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
+<span class="fc" id="L374">    return retVal;</span>
   }
 
   public String getFinalsInfo(String quarter, String enrollCd) throws Exception {
-<span class="fc" id="L344">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L345">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L346">    headers.set(&quot;ucsb-api-version&quot;, &quot;3.0&quot;);</span>
-<span class="fc" id="L347">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+<span class="fc" id="L378">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L379">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L380">    headers.set(&quot;ucsb-api-version&quot;, &quot;3.0&quot;);</span>
+<span class="fc" id="L381">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L349">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L383">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
 
-<span class="fc" id="L351">    String params = String.format(&quot;?quarter=%s&amp;enrollCode=%s&quot;, quarter, enrollCd);</span>
-<span class="fc" id="L352">    String url = (FINALS_ENDPOINT + params).replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L385">    String params = String.format(&quot;?quarter=%s&amp;enrollCode=%s&quot;, quarter, enrollCd);</span>
+<span class="fc" id="L386">    String url = (FINALS_ENDPOINT + params).replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L354">    log.info(&quot;url=&quot; + url);</span>
+<span class="fc" id="L388">    log.info(&quot;url=&quot; + url);</span>
 
     String retVal;
     MediaType contentType;
     HttpStatus statusCode;
 
-<span class="fc" id="L360">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
-<span class="fc" id="L361">    contentType = re.getHeaders().getContentType();</span>
-<span class="fc" id="L362">    statusCode = (HttpStatus) re.getStatusCode();</span>
-<span class="fc" id="L363">    retVal = re.getBody();</span>
+<span class="fc" id="L394">    ResponseEntity&lt;String&gt; re = restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
+<span class="fc" id="L395">    contentType = re.getHeaders().getContentType();</span>
+<span class="fc" id="L396">    statusCode = (HttpStatus) re.getStatusCode();</span>
+<span class="fc" id="L397">    retVal = re.getBody();</span>
 
-<span class="fc" id="L365">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
-<span class="fc" id="L366">    return retVal;</span>
+<span class="fc" id="L399">    log.info(&quot;json: {} contentType: {} statusCode: {}&quot;, retVal, contentType, statusCode);</span>
+<span class="fc" id="L400">    return retVal;</span>
   }
 
   public String getGeneralEducationInfo() throws Exception {
-<span class="fc" id="L370">    HttpHeaders headers = new HttpHeaders();</span>
-<span class="fc" id="L371">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
-<span class="fc" id="L372">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
-<span class="fc" id="L373">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
-<span class="fc" id="L374">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
+<span class="fc" id="L404">    HttpHeaders headers = new HttpHeaders();</span>
+<span class="fc" id="L405">    headers.setAccept(Arrays.asList(MediaType.APPLICATION_JSON));</span>
+<span class="fc" id="L406">    headers.setContentType(MediaType.APPLICATION_JSON);</span>
+<span class="fc" id="L407">    headers.set(&quot;ucsb-api-version&quot;, &quot;1.0&quot;);</span>
+<span class="fc" id="L408">    headers.set(&quot;ucsb-api-key&quot;, this.apiKey);</span>
 
-<span class="fc" id="L376">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
+<span class="fc" id="L410">    HttpEntity&lt;String&gt; entity = new HttpEntity&lt;&gt;(&quot;body&quot;, headers);</span>
 
-<span class="fc" id="L378">    String url = GE_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
+<span class="fc" id="L412">    String url = GE_ENDPOINT.replace(&quot;{apiHost}&quot;, apiHost);</span>
 
-<span class="fc" id="L380">    log.info(&quot;Fetching GE areas from {}&quot;, url);</span>
-<span class="fc" id="L381">    ResponseEntity&lt;String&gt; response =</span>
-<span class="fc" id="L382">        restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
+<span class="fc" id="L414">    log.info(&quot;Fetching GE areas from {}&quot;, url);</span>
+<span class="fc" id="L415">    ResponseEntity&lt;String&gt; response =</span>
+<span class="fc" id="L416">        restTemplate.exchange(url, HttpMethod.GET, entity, String.class);</span>
 
-<span class="fc" id="L384">    log.debug(&quot;GE areas JSON: {}&quot;, response.getBody());</span>
-<span class="fc" id="L385">    return response.getBody();</span>
+<span class="fc" id="L418">    log.debug(&quot;GE areas JSON: {}&quot;, response.getBody());</span>
+<span class="fc" id="L419">    return response.getBody();</span>
   }
 
   public List&lt;String&gt; getRequirementCodesByCollege(String collegeCode) throws Exception {
-<span class="fc" id="L389">    String json = getGeneralEducationInfo();</span>
+<span class="fc" id="L423">    String json = getGeneralEducationInfo();</span>
 
-<span class="fc" id="L391">    List&lt;GERequirement&gt; allAreas =</span>
-<span class="fc" id="L392">        objectMapper.readValue(json, new TypeReference&lt;List&lt;GERequirement&gt;&gt;() {});</span>
+<span class="fc" id="L425">    List&lt;GERequirement&gt; allAreas =</span>
+<span class="fc" id="L426">        objectMapper.readValue(json, new TypeReference&lt;List&lt;GERequirement&gt;&gt;() {});</span>
 
-<span class="fc" id="L394">    return allAreas.stream()</span>
-<span class="fc" id="L395">        .filter(area -&gt; area.getCollegeCode().equalsIgnoreCase(collegeCode))</span>
-<span class="fc" id="L396">        .map(GERequirement::getRequirementCode)</span>
-<span class="fc" id="L397">        .distinct()</span>
-<span class="fc" id="L398">        .collect(Collectors.toList());</span>
+<span class="fc" id="L428">    return allAreas.stream()</span>
+<span class="fc" id="L429">        .filter(area -&gt; area.getCollegeCode().equalsIgnoreCase(collegeCode))</span>
+<span class="fc" id="L430">        .map(GERequirement::getRequirementCode)</span>
+<span class="fc" id="L431">        .distinct()</span>
+<span class="fc" id="L432">        .collect(Collectors.toList());</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
