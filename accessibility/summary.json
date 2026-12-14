@@ -1,5 +1,5 @@
 {
-  "total": 147,
+  "total": 150,
   "passes": 113,
   "notChecked": 0,
   "rules": [
@@ -10,8 +10,8 @@
       "criteria": [
         "1.4.3"
       ],
-      "elements": 164,
-      "stories": 32
+      "elements": 179,
+      "stories": 35
     },
     {
       "code": "link-name",
