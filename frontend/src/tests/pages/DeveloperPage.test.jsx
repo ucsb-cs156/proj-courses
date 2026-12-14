@@ -51,16 +51,18 @@ describe("DeveloperPage tests", () => {
       ),
     ).toBeInTheDocument();
 
-    // showingNeither fixture disables both links
-    expect(
-      screen.queryByTestId("developer-swagger-link"),
-    ).not.toBeInTheDocument();
+    // The Swagger link is always shown, even when showSwaggerUILink is false (as it is by
+    // default in production).  The H2 console link is shown only when the console is enabled.
+    expect(screen.getByTestId("developer-swagger-link")).toHaveAttribute(
+      "href",
+      "/swagger-ui/index.html",
+    );
     expect(
       screen.queryByTestId("developer-h2-console-link"),
     ).not.toBeInTheDocument();
   });
 
-  test("renders swagger and h2 console links when enabled", async () => {
+  test("renders the h2 console link when it is enabled", async () => {
     axiosMock
       .onGet("/api/systemInfo")
       .reply(200, systemInfoFixtures.showingBoth);
@@ -72,10 +74,8 @@ describe("DeveloperPage tests", () => {
       </QueryClientProvider>,
     );
     expect(
-      await screen.findByTestId("developer-swagger-link"),
-    ).toBeInTheDocument();
-    expect(
       await screen.findByTestId("developer-h2-console-link"),
     ).toBeInTheDocument();
+    expect(screen.getByTestId("developer-swagger-link")).toBeInTheDocument();
   });
 });

@@ -14,7 +14,7 @@ const DeveloperPage = () => {
       <Table striped bordered hover>
         <tbody>
           <tr>
-            <td>Github Repo:</td>
+            <td>GitHub Repo:</td>
             <td>
               <a href={systemInfo.sourceRepo}>{systemInfo.sourceRepo}</a>
             </td>
@@ -48,16 +48,11 @@ const DeveloperPage = () => {
       </blockquote>
       <h2>Backend Endpoints</h2>
       <ul>
-        {systemInfo.showSwaggerUILink && (
-          <li>
-            <a
-              href="/swagger-ui/index.html"
-              data-testid="developer-swagger-link"
-            >
-              Swagger
-            </a>
-          </li>
-        )}
+        <li>
+          <a href="/swagger-ui/index.html" data-testid="developer-swagger-link">
+            Swagger
+          </a>
+        </li>
         {systemInfo.springH2ConsoleEnabled && (
           <li>
             <a
