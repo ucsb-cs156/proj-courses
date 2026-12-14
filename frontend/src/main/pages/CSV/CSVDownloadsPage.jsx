@@ -89,6 +89,11 @@ export default function CSVDownloadsPage({
     downloadCsv(byQuarterAndSubjectUrl);
   };
 
+  const handleEnrollmentQuarterChange = (yyyyq) => {
+    setEnrollmentQuarter(yyyyq);
+    setEnrollmentDownloadError(null); // the message was about the previous quarter
+  };
+
   const handleEnrollmentSubmit = async (e) => {
     e.preventDefault();
     setIsEnrollmentDownloading(true);
@@ -245,7 +250,7 @@ export default function CSVDownloadsPage({
                     key={`${startQtr}-${endQtr}`}
                     quarters={quarters}
                     quarter={enrollmentQuarter}
-                    setQuarter={setEnrollmentQuarter}
+                    setQuarter={handleEnrollmentQuarterChange}
                     controlId={enrollmentQuarterControlId}
                   />
                 </div>

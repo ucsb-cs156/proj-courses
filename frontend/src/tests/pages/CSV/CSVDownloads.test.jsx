@@ -313,6 +313,28 @@ describe("CSVDownloadsPage tests", () => {
     },
   );
 
+  test("choosing another enrollment quarter removes the message about the previous one", async () => {
+    axiosMock
+      .onGet(enrollmentEndpoint)
+      .reply(200, new Blob([], { type: "text/csv" }), enrollmentCsvHeaders);
+    mockEnrollmentDownload();
+    const enrollmentForm = openEnrollmentForm();
+    await enrollmentForm.findByRole("option", { name: "S24" });
+    fireEvent.click(
+      enrollmentForm.getByRole("button", { name: "Download CSV" }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "No enrollment data is available for the selected quarter.",
+    );
+
+    fireEvent.change(
+      enrollmentForm.getByRole("combobox", { name: "Quarter" }),
+      { target: { value: "20242" } },
+    );
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   const deferSystemInfo = () => {
     const { promise, resolve } = Promise.withResolvers();
     axiosMock.onGet("/api/systemInfo").reply(() => promise);

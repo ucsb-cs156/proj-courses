@@ -63,7 +63,7 @@ EnrollmentDownloadError.parameters = {
     http.get(enrollmentEndpoint, () => new HttpResponse(null, { status: 500 })),
   ],
 };
-EnrollmentDownloadError.play = async ({ canvas, userEvent }) => {
+const submitEnrollmentForm = async ({ canvas, userEvent }) => {
   await userEvent.click(
     canvas.getByRole("button", { name: "Download enrollment data by Quarter" }),
   );
@@ -74,11 +74,38 @@ EnrollmentDownloadError.play = async ({ canvas, userEvent }) => {
   await userEvent.click(
     enrollmentForm.getByRole("button", { name: "Download CSV" }),
   );
+  return enrollmentForm;
+};
 
-  await expect(await canvas.findByRole("alert")).toHaveTextContent(
+EnrollmentDownloadError.play = async (context) => {
+  const enrollmentForm = await submitEnrollmentForm(context);
+
+  await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
     "Unable to download enrollment CSV. Please try again.",
   );
   await expect(
     enrollmentForm.getByRole("button", { name: "Download CSV" }),
   ).toBeEnabled();
+};
+
+export const NoEnrollmentData = Template.bind({});
+NoEnrollmentData.parameters = {
+  msw: [
+    ...pageHandlers,
+    http.get(
+      enrollmentEndpoint,
+      () =>
+        new HttpResponse(null, {
+          status: 200,
+          headers: { "Content-Type": "text/csv; charset=UTF-8" },
+        }),
+    ),
+  ],
+};
+NoEnrollmentData.play = async (context) => {
+  await submitEnrollmentForm(context);
+
+  await expect(await context.canvas.findByRole("alert")).toHaveTextContent(
+    "No enrollment data is available for the selected quarter.",
+  );
 };
