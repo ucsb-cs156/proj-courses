@@ -1,8 +1,9 @@
 import { useState } from "react";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
 import CourseOverTimeDescriptionSearchForm from "main/components/BasicCourseSearch/CourseOverTimeDescriptionSearchForm";
-import { useBackendMutation } from "main/utils/useBackend";
 import SectionsTable from "main/components/Sections/SectionsTable";
+import { useCourseSearchMutation } from "main/utils/useCourseSearchMutation";
+import CourseDataWarnings from "main/components/Common/CourseDataWarnings";
 
 export default function CourseOverTimeDescriptionIndexPage() {
   const [courseJSON, setCourseJSON] = useState([]);
@@ -23,7 +24,11 @@ export default function CourseOverTimeDescriptionIndexPage() {
     setHasSearched(true);
   };
 
-  const mutation = useBackendMutation(objectToAxiosParams, { onSuccess }, []);
+  const mutation = useCourseSearchMutation(
+    objectToAxiosParams,
+    { onSuccess },
+    [],
+  );
 
   async function fetchCourseOverTimeJSON(_event, query) {
     mutation.mutate(query);
@@ -32,6 +37,7 @@ export default function CourseOverTimeDescriptionIndexPage() {
   return (
     <BasicLayout>
       <div className="pt-2">
+        <CourseDataWarnings availability={mutation.availability} />
         <h5>UCSB Course Description Search</h5>
         <p>
           Search for courses by entering terms that will be searched in the

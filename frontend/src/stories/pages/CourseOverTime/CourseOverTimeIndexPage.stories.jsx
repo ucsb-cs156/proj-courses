@@ -9,6 +9,7 @@ import primaryFixtures from "fixtures/primaryFixtures";
 
 import { toast } from "react-toastify";
 import { http, HttpResponse } from "msw";
+import { expect } from "storybook/test";
 
 export default {
   title: "pages/CourseOverTime/CourseOverTimeIndexPage",
@@ -20,6 +21,7 @@ const Template = () => <CourseOverTimeIndexPage />;
 export const Default = Template.bind({});
 Default.parameters = {
   msw: [
+    http.post("/api/public/course-data/ensure", () => HttpResponse.json([])),
     http.get("/api/systemInfo", () => {
       return HttpResponse.json(systemInfoFixtures.showingBoth, {
         status: 200,
@@ -50,4 +52,24 @@ Default.parameters = {
       });
     }),
   ],
+};
+
+export const MissingData = Template.bind({});
+MissingData.parameters = {
+  msw: [
+    http.post("/api/public/course-data/ensure", () =>
+      HttpResponse.json([
+        "Course data for ANTH in quarter W22 has not been loaded. A background update is scheduled or already running. Please check back in 5 minutes.",
+      ]),
+    ),
+    ...Default.parameters.msw,
+  ],
+};
+MissingData.play = async ({ canvas, userEvent }) => {
+  await userEvent.click(await canvas.findByRole("button", { name: "Submit" }));
+
+  // The toast with the request is an alert too, so look for the text
+  await expect(
+    await canvas.findByText(/Please check back in 5 minutes/),
+  ).toBeVisible();
 };
