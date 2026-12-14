@@ -56,13 +56,15 @@ export const createEnrollmentHistoryChartData = (
       }
     }
 
-    if (!chartDataByDate.has(dataPoint.dateCreated)) {
-      chartDataByDate.set(dataPoint.dateCreated, {
-        dateCreated: dataPoint.dateCreated,
-      });
+    // One row per day: the job that records enrollment saves the sections one
+    // after another, so their timestamps differ slightly. If a section has
+    // several points on one day, the last one is shown (the data is sorted).
+    const date = formatDateCreated(dataPoint.dateCreated);
+    if (!chartDataByDate.has(date)) {
+      chartDataByDate.set(date, { dateCreated: date });
     }
 
-    const chartRow = chartDataByDate.get(dataPoint.dateCreated);
+    const chartRow = chartDataByDate.get(date);
     chartRow[seriesByKey.get(seriesKey).dataKey] = dataPoint.enrollment;
   });
 
