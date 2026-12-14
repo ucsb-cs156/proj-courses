@@ -45,6 +45,7 @@ const AdminUsersPage = () => {
       },
     },
     { content: [], totalPages: 0 },
+    { keepPreviousData: true }, // keeps the table in place while the next results load
   );
 
   const updateSearch = (value) => {

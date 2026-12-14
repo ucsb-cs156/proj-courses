@@ -277,4 +277,103 @@ describe("AdminUsersPage tests", () => {
       await screen.findByTestId("UsersTable-cell-row-2-col-id"),
     ).toBeInTheDocument();
   });
+
+  test("keeps the current rows on screen while the next results load", async () => {
+    const queryClient = new QueryClient();
+    let sendSearchResults;
+    axiosMock.onGet("/api/admin/users").reply(200, {
+      content: usersFixtures.threeUsers,
+      totalPages: 2,
+    });
+    axiosMock.onGet("/api/admin/users/q").reply(
+      () =>
+        new Promise((resolve) => {
+          sendSearchResults = () =>
+            resolve([
+              200,
+              { content: [usersFixtures.threeUsers[1]], totalPages: 1 },
+            ]);
+        }),
+    );
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AdminUsersPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    await screen.findByTestId("UsersTable-cell-row-2-col-id");
+
+    fireEvent.change(screen.getByLabelText("Search"), {
+      target: { value: "phillip" },
+    });
+
+    await waitFor(() => expect(sendSearchResults).toBeDefined());
+    expect(
+      screen.getByTestId("UsersTable-cell-row-2-col-id"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("OurPagination-2")).toBeInTheDocument();
+
+    sendSearchResults();
+
+    await waitFor(() =>
+      expect(
+        screen.queryByTestId("UsersTable-cell-row-2-col-id"),
+      ).not.toBeInTheDocument(),
+    );
+    expect(
+      screen.getByTestId("UsersTable-cell-row-0-col-email"),
+    ).toHaveTextContent("pconrad.cis@gmail.com");
+    expect(screen.queryByTestId("OurPagination-2")).not.toBeInTheDocument();
+  });
+
+  test("searching from a later page starts at page 1, and paging works within the results", async () => {
+    const queryClient = new QueryClient();
+    axiosMock.onGet("/api/admin/users").reply(200, {
+      content: usersFixtures.threeUsers,
+      totalPages: 4,
+    });
+    axiosMock
+      .onGet("/api/admin/users/q")
+      .reply(200, { content: [usersFixtures.threeUsers[1]], totalPages: 3 });
+    const lastSearchParams = () =>
+      axiosMock.history.get
+        .filter((request) => request.url === "/api/admin/users/q")
+        .at(-1)?.params;
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <AdminUsersPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByTestId("OurPagination-4"));
+    fireEvent.change(screen.getByLabelText("Search"), {
+      target: { value: "conrad" },
+    });
+
+    await waitFor(() =>
+      expect(lastSearchParams()).toMatchObject({
+        searchString: "conrad",
+        page: 0,
+      }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId("OurPagination-4")).not.toBeInTheDocument(),
+    );
+
+    fireEvent.click(screen.getByTestId("OurPagination-3"));
+
+    await waitFor(() =>
+      expect(lastSearchParams()).toMatchObject({
+        searchString: "conrad",
+        page: 2,
+      }),
+    );
+    expect(screen.getByTestId("OurPagination-3").parentElement).toHaveClass(
+      "active",
+    );
+  });
 });
