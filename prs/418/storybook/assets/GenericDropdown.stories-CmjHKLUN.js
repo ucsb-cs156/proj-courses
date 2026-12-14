@@ -1,0 +1,5 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./GenericDropdown-C45svk5y.js";var a,o,s,c,l,u;function d(){return(d=e((()=>{t(),r(),a=n(),o={title:`components/Utils/GenericDropdown`,component:i},s=e=>(0,a.jsx)(i,{...e}),c=s.bind({}),c.args={values:[`Cheese`,`Mushroom`,`Pepperoni`],setValue:e=>console.log(`value: ${e}`),controlId:`PizzaToppings`,label:`Pizza Toppings`},l=s.bind({}),l.args={values:[`Coke`,`Pepsi`,`Dr. Pepper`],setValue:e=>console.log(`value: ${e}`),controlId:`Sodas`,label:`Sodas`},u=[`PizzaToppings`,`Sodas`],c.parameters={...c.parameters,docs:{...c.parameters?.docs,source:{originalSource:`args => {
+  return <GenericDropdown {...args} />;
+}`,...c.parameters?.docs?.source}}},l.parameters={...l.parameters,docs:{...l.parameters?.docs,source:{originalSource:`args => {
+  return <GenericDropdown {...args} />;
+}`,...l.parameters?.docs?.source}}}})))()}d();export{c as PizzaToppings,l as Sodas,u as __namedExportsOrder,o as default};
