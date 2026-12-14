@@ -27,11 +27,17 @@ class ResizeObserver {
 
 global.ResizeObserver = ResizeObserver;
 
+const { recordYAxis } = vi.hoisted(() => ({ recordYAxis: vi.fn() }));
+
 vi.mock("recharts", async () => {
   const OriginalModule = await vi.importActual("recharts");
 
   return {
     ...OriginalModule,
+    YAxis: (props) => {
+      recordYAxis(props);
+      return <OriginalModule.YAxis {...props} />;
+    },
     ResponsiveContainer: ({ height, children }) => (
       <OriginalModule.ResponsiveContainer width={800} height={height}>
         {children}
@@ -260,16 +266,73 @@ describe("EnrollmentHistoryGraph tests", () => {
     ]);
   });
 
+  test.each([0, 500])(
+    "renders a solid gray lecture capacity line at %i",
+    (capacity) => {
+      const { container } = render(
+        <EnrollmentHistoryGraph
+          data={enrollmentDataPointFixtures.cmpsc130aLectureOverTime.slice(
+            0,
+            1,
+          )}
+          lectureCapacity={capacity}
+        />,
+      );
+
+      expect(
+        screen.getByText(`Lecture capacity: ${capacity}`),
+      ).toBeInTheDocument();
+      const line = container.querySelector(".recharts-reference-line-line");
+      expect(line).toHaveAttribute("stroke", "#808080");
+      expect(line).not.toHaveAttribute("stroke-dasharray");
+      expect(line.getAttribute("y1")).toBe(line.getAttribute("y2"));
+      expect(Number(line.getAttribute("y1"))).toBeGreaterThanOrEqual(24);
+    },
+  );
+
   test("renders with the default title and no data", () => {
     const { container } = render(<EnrollmentHistoryGraph />);
 
     expect(screen.getByTestId("enrollment-history-graph")).toBeInTheDocument();
-    expect(screen.getByText("Enrollment History")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Enrollment History", level: 3 }),
+    ).not.toHaveAttribute("class");
     expect(
       screen.queryByText("undefined - Section undefined"),
     ).not.toBeInTheDocument();
     expect(container.querySelectorAll(".recharts-line")).toHaveLength(0);
   });
+
+  test("renders the title with the given class name", () => {
+    render(<EnrollmentHistoryGraph title="SPRING 2026" titleClassName="h5" />);
+
+    expect(
+      screen.getByRole("heading", { name: "SPRING 2026", level: 3 }),
+    ).toHaveClass("h5", { exact: true });
+  });
+
+  test.each([
+    [[], 60],
+    [enrollmentDataPointFixtures.cmpsc130aLectureOverTime, undefined],
+  ])(
+    "omits the capacity line and its padding when snapshots or capacity are unavailable",
+    (data, lectureCapacity) => {
+      recordYAxis.mockClear();
+      const { container } = render(
+        <EnrollmentHistoryGraph
+          data={data}
+          lectureCapacity={lectureCapacity}
+        />,
+      );
+
+      expect(
+        container.querySelector(".recharts-reference-line-line"),
+      ).not.toBeInTheDocument();
+      expect(recordYAxis).toHaveBeenLastCalledWith(
+        expect.objectContaining({ padding: undefined }),
+      );
+    },
+  );
 
   test("does not include total enrollment by default", async () => {
     render(
@@ -300,6 +363,7 @@ describe("EnrollmentHistoryGraph tests", () => {
       expect(screen.getByText("07617 - Section 0101")).toBeInTheDocument();
       expect(screen.getByText("07625 - Section 0102")).toBeInTheDocument();
       expect(screen.getByText("Total Enrollment")).toBeInTheDocument();
+      expect(screen.queryByText(/Lecture capacity/)).not.toBeInTheDocument();
       expect(container.querySelectorAll(".recharts-line-curve")).toHaveLength(
         4,
       );

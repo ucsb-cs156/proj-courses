@@ -17,6 +17,14 @@ export const getEnrollmentSeriesLabel = (dataPoint) =>
 
 const isPrimarySection = (section) => /^\d+00$/.test(section);
 
+// Course ids of lectures end with the lecture number (e.g. "CMPSC   130A -1")
+export const stripLectureSuffix = (courseId) =>
+  courseId?.replace(/\s*-\d+\s*$/, "");
+
+// Formats a course id for display, e.g. "CMPSC   130A -1" as "CMPSC 130A"
+export const formatCourseId = (courseId) =>
+  stripLectureSuffix(courseId)?.replace(/\s+/g, " ").trim();
+
 export const formatDateCreated = (dateCreated) => dateCreated.slice(0, 10);
 
 export const formatEnrollmentTooltip = (value, name) => [
