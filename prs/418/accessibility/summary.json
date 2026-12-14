@@ -1,7 +1,7 @@
 {
-  "total": 151,
-  "passes": 111,
-  "notChecked": 3,
+  "total": 147,
+  "passes": 110,
+  "notChecked": 0,
   "rules": [
     {
       "code": "color-contrast",
