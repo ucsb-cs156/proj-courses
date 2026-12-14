@@ -44,7 +44,12 @@ export default function GeneralEducationSearchPage() {
         )}
 
         {!mutation.isLoading && courses.length > 0 && (
-          <SectionsTable sections={courses} schedules={[]} showGeAreas />
+          <SectionsTable
+            sections={courses}
+            schedules={[]}
+            showGeAreas
+            showSession
+          />
         )}
       </div>
     </BasicLayout>
