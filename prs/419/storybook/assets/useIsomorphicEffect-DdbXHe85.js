@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";var n,r,i,a;function o(){return(o=e((()=>{n=t(),r=typeof global<`u`&&global.navigator&&global.navigator.product===`ReactNative`,i=typeof document<`u`,a=i||r?n.useLayoutEffect:n.useEffect})))()}export{a as n,o as t};
