@@ -7,6 +7,10 @@ import { QueryClient, QueryClientProvider } from "react-query";
 import * as useBackend from "main/utils/useBackend";
 import GeneralEducationSearchPage from "main/pages/GeneralEducation/Search/GeneralEducationSearchPage";
 import primaryFixtures from "fixtures/primaryFixtures";
+import {
+  summerSessionPrimaries,
+  nonSummerSessionPrimaries,
+} from "fixtures/courseOverTimeSessionFixtures";
 
 vi.mock("main/components/GEAreas/GEAreaSearchForm", () => ({
   __esModule: true,
@@ -153,6 +157,32 @@ describe("GeneralEducationSearchPage tests", () => {
     expect(
       screen.getByTestId("SectionsTable-cell-row-0.0-col-enrollCode"),
     ).toHaveTextContent("30254");
+  });
+
+  test("displays summer sessions and leaves non-summer Session cells blank", async () => {
+    useBackendMutationSpy.mockImplementation(
+      (objectToAxiosParams, options) => ({
+        isLoading: false,
+        mutate: () =>
+          options.onSuccess([
+            ...summerSessionPrimaries,
+            ...nonSummerSessionPrimaries,
+          ]),
+      }),
+    );
+
+    render(<WrappedPage />);
+    await userEvent.click(screen.getByText("Search GE"));
+
+    expect(
+      await screen.findByRole("columnheader", { name: "Session" }),
+    ).toBeInTheDocument();
+    for (const [index, expected] of ["A", "B", "", ""].entries()) {
+      expect(
+        screen.getByTestId(`SectionsTable-cell-row-${index}-col-session`)
+          .textContent,
+      ).toBe(expected);
+    }
   });
 
   test("objectToAxiosParams converts ALL area to empty string and keeps other values", () => {
