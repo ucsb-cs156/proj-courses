@@ -13,31 +13,47 @@ The availability response is a JSON array of user-facing warnings. A failed
 availability request does not discard search results or promise that a load was
 scheduled.
 
-`CourseDataAvailabilityService` enumerates the requested quarters and subjects.
-Without a subject filter, it uses the subject catalog, including inactive
-subjects that may have historical courses. An unavailable catalog is an error,
-not evidence of complete coverage. `CourseDataLoadService` reuses
-`UpdateService.getLastUpdate`: any recorded load, even an old one or one with
-zero courses, counts as available. Empty search results never trigger jobs by
-themselves. Front-page cache writes do not create completeness records.
+`CourseDataAvailabilityService` lists the requested quarters and subjects.
+Quarters outside the range that the app offers (`START_QTR` through the end
+quarter) are ignored. Without a subject filter, it uses the subject catalog,
+including inactive subjects that may have historical courses. An unavailable
+catalog is an error, not evidence of complete coverage.
 
-For each pair, a short READ_COMMITTED SQL transaction locks the existing subject
-row with `FOR UPDATE`, checks MongoDB update metadata, checks the job table for
-queued/running/cancelling jobs with the same name, and submits through the
-existing `JobService` and `UpdateCourseDataJobFactory`. The background job loads
-all levels for exactly that subject and quarter, using the existing freshness
-checks and rate limit. Its name includes the pair. The library commits the
-queued row before asynchronous dispatch returns, so the next lock holder can
-see it, including on another application instance. Completed, failed, and
-cancelled jobs allow another attempt if metadata is still missing. Dispatch
-failures mark only the matching queued row failed and return a failure warning.
-No new database tables or migrations are needed.
+`UpdateService.getLoadedSubjects` finds everything that has been loaded for
+those quarters in one MongoDB query. Any recorded load, even an old one or one
+with zero courses, counts as available. Empty search results never trigger jobs
+by themselves. Data that front-page searches save in MongoDB does not count as
+a load, because it covers only part of a subject.
 
-The duplicate guard covers these automatic requests. Existing administrative
-and scheduled bulk update jobs retain their original behavior and may overlap;
-the existing cache upserts handle concurrent writes. Broad historical searches
-can enqueue many distinct subject/quarter jobs. Five minutes is an invitation
-to recheck, not a completion guarantee.
+The user sees at most two warnings per search: one for the quarters that are
+being loaded, and one for any that could not be scheduled.
+
+## One job per quarter
+
+For each quarter with missing data, `CourseDataLoadService` starts one job that
+loads the missing subjects, all levels. The job is named
+`Load missing course data: CMPSC 20221` if one subject is missing, or
+`Load missing course data: all subjects 20221` if more are.
+
+There is one job per quarter, not one per subject, because a search with no
+subject filter defaults to every quarter. On a server with little data loaded,
+that is well over a thousand subject/quarter pairs, and the job queue holds 500
+(`app.jobs.queue-capacity`). Front-page searches use the same queue to save
+their results, and return an error when it is full.
+
+A short READ_COMMITTED SQL transaction locks the subject rows with `FOR UPDATE`,
+checks the job table and the update records again, and submits the job. The
+library commits the queued row before asynchronous dispatch returns, so the next
+lock holder can see it, including on another application instance. Subjects that
+another of these jobs is already loading are left out. Completed, failed, and
+cancelled jobs allow another attempt if data is still missing. If the job cannot
+be queued, its row is marked `error` and the user gets a failure warning. No new
+database tables or migrations are needed.
+
+The duplicate guard covers these automatic requests. Administrative and
+scheduled bulk update jobs may overlap with them; saving a section that already
+exists updates it. Five minutes is an invitation to recheck, not a completion
+guarantee: a search that is missing many quarters can take much longer.
 
 The building-search form has a Refresh classrooms button. After a missing-data
 update finishes, users can refresh the room options without changing their quarter,
@@ -48,10 +64,10 @@ refresh, not background polling. Production startup and scheduled jobs are uncha
 
 1. With a populated subject catalog, search a known unloaded subject/quarter.
    Confirm that the warning identifies both, says to check back in 5 minutes,
-   and that the jobs page shows a load for precisely that pair.
+   and that the jobs page shows a load for that subject and quarter.
 2. Repeat from two browser sessions while the job is queued/running. Confirm
-   that only one automatic job is created for the pair. For a search without
-   a subject filter, check that only pairs missing update records are queued.
+   that only one automatic job is created. For a search without a subject
+   filter, check that there is one job for each quarter with missing data.
 3. After successful completion, repeat the search. Confirm that results appear
    and the missing-data warning disappears. Search for a nonexistent course
    in this loaded pair and confirm that zero matches do not schedule a job.
@@ -62,8 +78,3 @@ refresh, not background polling. Production startup and scheduled jobs are uncha
    claiming that an update was scheduled.
 6. On building search, submit an unloaded quarter, wait for the update, and click
    Refresh classrooms. Confirm newly loaded rooms appear with the filters intact.
-
-Automated tests cover SQL concurrency, active/terminal job states, executor
-rejection recovery, freshness-record detection, all five pages, warning reset,
-and independent search/availability failures. Actual UCSB retrieval and
-cross-instance PostgreSQL deployment behavior still warrant a staging check.

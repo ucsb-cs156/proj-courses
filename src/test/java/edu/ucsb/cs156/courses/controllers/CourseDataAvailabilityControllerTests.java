@@ -65,4 +65,18 @@ class CourseDataAvailabilityControllerTests extends ControllerTestCase {
         .andExpect(status().isForbidden());
     verifyNoInteractions(availability);
   }
+
+  @Test
+  void anInvalidQuarterIsABadRequest() throws Exception {
+    when(availability.warnings("garbage", "20222", null))
+        .thenThrow(new IllegalArgumentException("not a quarter"));
+    mockMvc
+        .perform(
+            post("/api/public/course-data/ensure")
+                .with(csrf())
+                .param("startQtr", "garbage")
+                .param("endQtr", "20222"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value("not a quarter"));
+  }
 }

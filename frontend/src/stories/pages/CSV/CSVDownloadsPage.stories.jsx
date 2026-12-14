@@ -26,6 +26,7 @@ const pageHandlers = [
     return new HttpResponse(null, { status: 403 }); // returns 403 when not logged in
   }),
   http.get("/api/UCSBSubjects/all", () => HttpResponse.json(allTheSubjects)),
+  http.post("/api/public/course-data/ensure", () => HttpResponse.json([])),
 ];
 
 const enrollmentSuccessHandler = http.get(enrollmentEndpoint, ({ request }) => {

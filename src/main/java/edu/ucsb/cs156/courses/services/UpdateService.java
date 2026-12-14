@@ -3,7 +3,10 @@ package edu.ucsb.cs156.courses.services;
 import edu.ucsb.cs156.courses.collections.UpdateCollection;
 import edu.ucsb.cs156.courses.documents.Update;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.data.domain.Page;
@@ -39,5 +42,23 @@ public class UpdateService {
     }
     Update update = updatePage.getContent().get(0);
     return Optional.of(update.getLastUpdate());
+  }
+
+  /**
+   * Find the subject areas that have been loaded at least once, for each quarter in a range.
+   *
+   * @param startQuarterYYYYQ first quarter in the range
+   * @param endQuarterYYYYQ last quarter in the range
+   * @return a map from quarter to subject areas; a quarter with nothing loaded is not in the map
+   */
+  public Map<String, Set<String>> getLoadedSubjects(
+      String startQuarterYYYYQ, String endQuarterYYYYQ) {
+    return updateCollection
+        .findLoadedSubjectsAndQuarters(startQuarterYYYYQ, endQuarterYYYYQ)
+        .stream()
+        .collect(
+            Collectors.groupingBy(
+                Update::getQuarter,
+                Collectors.mapping(Update::getSubjectArea, Collectors.toSet())));
   }
 }

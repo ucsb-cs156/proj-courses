@@ -9,6 +9,7 @@ import primaryFixtures from "fixtures/primaryFixtures";
 
 import { toast } from "react-toastify";
 import { http, HttpResponse } from "msw";
+import { expect } from "storybook/test";
 
 export default {
   title: "pages/CourseOverTime/CourseOverTimeIndexPage",
@@ -20,6 +21,7 @@ const Template = () => <CourseOverTimeIndexPage />;
 export const Default = Template.bind({});
 Default.parameters = {
   msw: [
+    http.post("/api/public/course-data/ensure", () => HttpResponse.json([])),
     http.get("/api/systemInfo", () => {
       return HttpResponse.json(systemInfoFixtures.showingBoth, {
         status: 200,
@@ -50,4 +52,23 @@ Default.parameters = {
       });
     }),
   ],
+};
+
+export const MissingData = Template.bind({});
+MissingData.parameters = {
+  msw: [
+    http.post("/api/public/course-data/ensure", () =>
+      HttpResponse.json([
+        "Course data for GEOG in quarters W21, S21 has not been loaded. A background update is scheduled or already running. Please check back in 5 minutes.",
+      ]),
+    ),
+    ...Default.parameters.msw,
+  ],
+};
+MissingData.play = async ({ canvas, userEvent }) => {
+  await userEvent.click(await canvas.findByRole("button", { name: "Submit" }));
+
+  await expect(await canvas.findByRole("alert")).toHaveTextContent(
+    "Please check back in 5 minutes.",
+  );
 };

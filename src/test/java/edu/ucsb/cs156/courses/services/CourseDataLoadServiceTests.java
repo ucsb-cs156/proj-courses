@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import edu.ucsb.cs156.courses.controllers.JobsController;
-import edu.ucsb.cs156.courses.entities.UCSBSubject;
 import edu.ucsb.cs156.courses.entities.User;
 import edu.ucsb.cs156.courses.jobs.MissingCourseDataJob;
 import edu.ucsb.cs156.courses.jobs.UpdateCourseDataJob;
@@ -15,10 +14,10 @@ import edu.ucsb.cs156.courses.repositories.UserRepository;
 import edu.ucsb.cs156.jobs.entities.Job;
 import edu.ucsb.cs156.jobs.services.JobContext;
 import edu.ucsb.cs156.jobs.services.JobService;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -42,12 +41,18 @@ class CourseDataLoadServiceTests {
   CourseDataLoadService loader =
       new CourseDataLoadService(subjects, updates, jobs, factory, jobService);
   String name = "Load missing course data: MATH 20222";
-  List<String> active = List.of("queued", "running", "cancelling");
+  String allSubjectsName = "Load missing course data: all subjects 20222";
 
   @BeforeEach
   void setUp() {
-    when(subjects.lockSubject("MATH"))
-        .thenReturn(Optional.of(UCSBSubject.builder().subjectCode("MATH").build()));
+    when(subjects.lockSubjects(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+  }
+
+  /** The job that was submitted, after checking that there was exactly one. */
+  private MissingCourseDataJob submittedJob() {
+    var captured = ArgumentCaptor.forClass(MissingCourseDataJob.class);
+    verify(jobService).runAsJob(captured.capture());
+    return captured.getValue();
   }
 
   @AfterEach
@@ -106,10 +111,10 @@ class CourseDataLoadServiceTests {
     if (rejected) {
       assertSame(
           rejection,
-          assertThrows(IllegalStateException.class, () -> loader.ensureLoaded("MATH", "20222")));
+          assertThrows(IllegalStateException.class, () -> loader.load(List.of("MATH"), "20222")));
       verify(jobs).failQueuedSubmission(name);
     } else {
-      assertFalse(loader.ensureLoaded("MATH", "20222"));
+      loader.load(List.of("MATH"), "20222");
       verify(jobs, never()).failQueuedSubmission(anyString());
     }
     assertSame(original, SecurityContextHolder.getContext());
@@ -127,7 +132,7 @@ class CourseDataLoadServiceTests {
 
     assertSame(
         cleanupFailure,
-        assertThrows(IllegalStateException.class, () -> loader.ensureLoaded("MATH", "20222")));
+        assertThrows(IllegalStateException.class, () -> loader.load(List.of("MATH"), "20222")));
     assertSame(original, SecurityContextHolder.getContext());
     assertNotNull(original.getAuthentication());
   }
@@ -147,7 +152,7 @@ class CourseDataLoadServiceTests {
                     .createdByEmail(provider.getCurrentUserEmail())
                     .build());
 
-    assertFalse(loader.ensureLoaded("MATH", "20222"));
+    loader.load(List.of("MATH"), "20222");
     verifyNoInteractions(users);
     assertSame(original, SecurityContextHolder.getContext());
     var controller = new JobsController();
@@ -163,64 +168,95 @@ class CourseDataLoadServiceTests {
   }
 
   @Test
-  void oldUpdateCountsAsLoadedEvenForAnEmptySearch() throws Exception {
-    when(updates.getLastUpdate("MATH", "20222"))
-        .thenReturn(Optional.of(LocalDateTime.of(2020, 1, 1, 0, 0)));
-    assertTrue(loader.ensureLoaded("MATH", "20222"));
-    verify(subjects).lockSubject("MATH");
-    verifyNoInteractions(jobs, factory, jobService);
-  }
-
-  @Test
-  void missingDataSubmitsCorrectJobAndDelegatesExecution() throws Exception {
-    when(updates.getLastUpdate("MATH", "20222")).thenReturn(Optional.empty());
+  void missingSubjectSubmitsItsOwnJobAndDelegatesExecution() throws Exception {
     UpdateCourseDataJob delegate = mock(UpdateCourseDataJob.class);
-    when(factory.createForSubjectAndQuarterAndIfStale("MATH", "20222", true)).thenReturn(delegate);
-    assertFalse(loader.ensureLoaded("MATH", "20222"));
-    var captured = ArgumentCaptor.forClass(MissingCourseDataJob.class);
-    verify(jobService).runAsJob(captured.capture());
-    assertEquals(name, captured.getValue().getJobName());
-    verify(jobs).existsByJobNameAndStatusIn(name, active);
+    when(factory.createForSubjectsAndQuarter(List.of("MATH"), "20222", true)).thenReturn(delegate);
+
+    loader.load(List.of("MATH"), "20222");
+
+    MissingCourseDataJob job = submittedJob();
+    assertEquals(name, job.getJobName());
+    verify(jobs).findActiveJobNames(List.of(allSubjectsName, name));
     JobContext context = mock(JobContext.class);
-    captured.getValue().accept(context);
+    job.accept(context);
     verify(delegate).accept(context);
-    // Completion without a freshness record (e.g. failed index preparation) permits another try.
-    assertFalse(loader.ensureLoaded("MATH", "20222"));
-    verify(jobService, times(2)).runAsJob(any());
   }
 
   @Test
-  void activeJobPreventsDuplicateSubmission() throws Exception {
-    when(jobs.existsByJobNameAndStatusIn(name, active)).thenReturn(true);
-    assertFalse(loader.ensureLoaded("MATH", "20222"));
-    verifyNoInteractions(jobService);
+  void severalMissingSubjectsShareOneJob() {
+    UpdateCourseDataJob delegate = mock(UpdateCourseDataJob.class);
+    when(factory.createForSubjectsAndQuarter(List.of("CMPSC", "MATH"), "20222", true))
+        .thenReturn(delegate);
+
+    loader.load(List.of("CMPSC", "MATH"), "20222");
+
+    assertEquals(new MissingCourseDataJob(allSubjectsName, delegate), submittedJob());
   }
 
   @Test
-  void rejectedSubmissionIsReportedAndQueuedRowDoesNotSuppressRetries() throws Exception {
+  void subjectsThatAreLoadedOrAlreadyLoadingAreLeftOut() {
+    UpdateCourseDataJob delegate = mock(UpdateCourseDataJob.class);
+    when(updates.getLoadedSubjects("20222", "20222")).thenReturn(Map.of("20222", Set.of("ANTH")));
+    when(jobs.findActiveJobNames(anyList())).thenReturn(List.of(name));
+    when(factory.createForSubjectsAndQuarter(List.of("CMPSC"), "20222", true)).thenReturn(delegate);
+
+    loader.load(List.of("ANTH", "CMPSC", "MATH"), "20222");
+
+    assertEquals(
+        new MissingCourseDataJob("Load missing course data: CMPSC 20222", delegate),
+        submittedJob());
+  }
+
+  @Test
+  void nothingIsSubmittedWhenTheDataWasLoadedWhileWaitingForTheLock() {
+    when(updates.getLoadedSubjects("20222", "20222")).thenReturn(Map.of("20222", Set.of("MATH")));
+    loader.load(List.of("MATH"), "20222");
+    var inOrder = inOrder(subjects, updates);
+    inOrder.verify(subjects).lockSubjects(List.of("MATH"));
+    inOrder.verify(updates).getLoadedSubjects("20222", "20222");
+    verifyNoInteractions(factory, jobService);
+  }
+
+  @Test
+  void nothingIsSubmittedWhileAJobForTheSubjectIsActive() {
+    when(jobs.findActiveJobNames(anyList())).thenReturn(List.of(name));
+    loader.load(List.of("MATH"), "20222");
+    verifyNoInteractions(factory, jobService);
+  }
+
+  @Test
+  void nothingIsSubmittedWhileAJobForAllSubjectsIsActive() {
+    when(jobs.findActiveJobNames(anyList())).thenReturn(List.of(allSubjectsName));
+    loader.load(List.of("MATH"), "20222");
+    loader.load(List.of("CMPSC", "MATH"), "20222");
+    verifyNoInteractions(factory, jobService);
+  }
+
+  @Test
+  void rejectedSubmissionIsReportedAndQueuedRowDoesNotSuppressRetries() {
     var failure = new IllegalStateException("executor rejected job");
     when(jobService.runAsJob(any())).thenThrow(failure);
     assertSame(
         failure,
-        assertThrows(IllegalStateException.class, () -> loader.ensureLoaded("MATH", "20222")));
+        assertThrows(IllegalStateException.class, () -> loader.load(List.of("MATH"), "20222")));
     verify(jobs).failQueuedSubmission(name);
     doReturn(null).when(jobService).runAsJob(any());
-    assertFalse(loader.ensureLoaded("MATH", "20222"));
+    loader.load(List.of("MATH"), "20222");
     verify(jobService, times(2)).runAsJob(any());
   }
 
   @Test
   void unknownSubjectCannotLaunchJob() {
-    when(subjects.lockSubject("MATH")).thenReturn(Optional.empty());
-    assertThrows(IllegalArgumentException.class, () -> loader.ensureLoaded("MATH", "20222"));
+    when(subjects.lockSubjects(anyList())).thenReturn(List.of());
+    assertThrows(IllegalArgumentException.class, () -> loader.load(List.of("NOPE"), "20222"));
     verifyNoInteractions(updates, jobs, factory, jobService);
   }
 
   @Test
-  void metadataFailureDoesNotSubmitJob() throws Exception {
-    when(updates.getLastUpdate("MATH", "20222"))
+  void metadataFailureDoesNotSubmitJob() {
+    when(updates.getLoadedSubjects("20222", "20222"))
         .thenThrow(new IllegalStateException("Mongo unavailable"));
-    assertThrows(IllegalStateException.class, () -> loader.ensureLoaded("MATH", "20222"));
-    verifyNoInteractions(jobs, factory, jobService);
+    assertThrows(IllegalStateException.class, () -> loader.load(List.of("MATH"), "20222"));
+    verifyNoInteractions(factory, jobService);
   }
 }

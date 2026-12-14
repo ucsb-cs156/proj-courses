@@ -12,7 +12,6 @@ import edu.ucsb.cs156.jobs.services.JobContextConsumer;
 import edu.ucsb.cs156.jobs.services.JobService;
 import jakarta.persistence.EntityManager;
 import java.util.List;
-import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -47,15 +46,15 @@ class CourseDataLoadConcurrencyTests {
   String name = "Load missing course data: MATH 20222";
 
   @BeforeEach
-  void setUp() throws Exception {
+  void setUp() {
     transaction = new TransactionTemplate(manager);
     transaction.setPropagationBehavior(TransactionTemplate.PROPAGATION_REQUIRES_NEW);
     transaction.executeWithoutResult(
         status -> {
           em.createQuery("delete from jobs").executeUpdate();
           subjects.save(UCSBSubject.builder().subjectCode("MATH").build());
+          subjects.save(UCSBSubject.builder().subjectCode("CMPSC").build());
         });
-    when(updates.getLastUpdate(anyString(), anyString())).thenReturn(Optional.empty());
   }
 
   Job saveJob(String jobName, String status) {
@@ -69,7 +68,8 @@ class CourseDataLoadConcurrencyTests {
   }
 
   @Test
-  void concurrentSearchesSubmitOnceAndDifferentQuartersRemainIndependent() throws Exception {
+  void concurrentSearchesLoadEachSubjectOnceAndDifferentQuartersRemainIndependent()
+      throws Exception {
     var submitted = new CountDownLatch(1);
     var release = new CountDownLatch(1);
     when(jobService.runAsJob(any()))
@@ -82,17 +82,20 @@ class CourseDataLoadConcurrencyTests {
             });
     var executor = Executors.newFixedThreadPool(2);
     try {
-      var first = executor.submit(() -> loader.ensureLoaded("MATH", "20222"));
+      var first = executor.submit(() -> loader.load(List.of("MATH"), "20222"));
       assertTrue(submitted.await(5, TimeUnit.SECONDS));
-      var second = executor.submit(() -> loader.ensureLoaded("MATH", "20222"));
+      var second = executor.submit(() -> loader.load(List.of("MATH", "CMPSC"), "20222"));
       assertThrows(TimeoutException.class, () -> second.get(200, TimeUnit.MILLISECONDS));
       verify(jobService).runAsJob(any());
       release.countDown();
-      assertFalse(first.get(5, TimeUnit.SECONDS));
-      assertFalse(second.get(5, TimeUnit.SECONDS));
-      verify(jobService).runAsJob(any());
-      assertFalse(loader.ensureLoaded("MATH", "20223"));
+      first.get(5, TimeUnit.SECONDS);
+      second.get(5, TimeUnit.SECONDS);
+      // The second search waited, saw the first one's job, and left MATH to it.
+      verify(factory).createForSubjectsAndQuarter(List.of("MATH"), "20222", true);
+      verify(factory).createForSubjectsAndQuarter(List.of("CMPSC"), "20222", true);
       verify(jobService, times(2)).runAsJob(any());
+      loader.load(List.of("MATH"), "20223");
+      verify(jobService, times(3)).runAsJob(any());
     } finally {
       release.countDown();
       executor.shutdownNow();
@@ -104,20 +107,21 @@ class CourseDataLoadConcurrencyTests {
   void activeStatesPreventDuplicatesButTerminalStatesAllowRetry() throws Exception {
     for (String status : List.of("queued", "running", "cancelling")) {
       Job job = saveJob(name, status);
-      assertFalse(loader.ensureLoaded("MATH", "20222"));
+      loader.load(List.of("MATH"), "20222");
       transaction.executeWithoutResult(tx -> em.remove(em.find(Job.class, job.getId())));
     }
     verify(jobService, never()).runAsJob(any());
-    for (String status : List.of("complete", "failed", "cancelled")) {
+    for (String status : List.of("complete", "error", "cancelled", "interrupted")) {
       saveJob(name, status);
     }
     saveJob("Load missing course data: CMPSC 20222", "queued");
-    assertFalse(loader.ensureLoaded("MATH", "20222"));
+    saveJob("Load missing course data: all subjects 20223", "queued");
+    loader.load(List.of("MATH"), "20222");
     verify(jobService).runAsJob(any());
   }
 
   @Test
-  void dispatchFailureMarksOnlyItsQueuedRowFailedAndAllowsRetry() throws Exception {
+  void dispatchFailureMarksOnlyItsQueuedRowAndAllowsRetry() throws Exception {
     Job other = saveJob("other job", "queued");
     Job running = saveJob(name, "running");
     transaction.executeWithoutResult(tx -> jobs.failQueuedSubmission(name));
@@ -132,11 +136,30 @@ class CourseDataLoadConcurrencyTests {
               saveJob(name, "queued");
               throw new IllegalStateException("executor rejected submission");
             });
-    assertThrows(IllegalStateException.class, () -> loader.ensureLoaded("MATH", "20222"));
-    assertFalse(jobs.existsByJobNameAndStatusIn(name, List.of("queued")));
-    assertTrue(jobs.existsByJobNameAndStatusIn(name, List.of("failed")));
+    assertThrows(IllegalStateException.class, () -> loader.load(List.of("MATH"), "20222"));
+    assertEquals(List.of(), jobs.findActiveJobNames(List.of(name)));
+    assertEquals(
+        List.of("error"),
+        em.createQuery("select status from jobs where jobName = :name", String.class)
+            .setParameter("name", name)
+            .getResultList());
     doAnswer(invocation -> saveJob(name, "queued")).when(jobService).runAsJob(any());
-    assertFalse(loader.ensureLoaded("MATH", "20222"));
+    loader.load(List.of("MATH"), "20222");
     verify(jobService, times(2)).runAsJob(any());
+  }
+
+  @Test
+  void aJobForAllSubjectsPreventsJobsForSingleSubjects() {
+    saveJob("Load missing course data: all subjects 20222", "running");
+    loader.load(List.of("MATH"), "20222");
+    loader.load(List.of("CMPSC", "MATH"), "20222");
+    verify(jobService, never()).runAsJob(any());
+  }
+
+  @Test
+  void onlySubjectsInTheCatalogAreLocked() {
+    assertEquals(
+        List.of("CMPSC", "MATH"),
+        transaction.execute(tx -> subjects.lockSubjects(List.of("NOPE", "MATH", "CMPSC"))));
   }
 }

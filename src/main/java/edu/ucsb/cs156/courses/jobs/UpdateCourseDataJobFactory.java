@@ -38,6 +38,19 @@ public class UpdateCourseDataJobFactory {
         updateCoursesService);
   }
 
+  public UpdateCourseDataJob createForSubjectsAndQuarter(
+      List<String> subjectAreas, String quarterYYYYQ, boolean ifStale) {
+    return new UpdateCourseDataJob(
+        quarterYYYYQ,
+        quarterYYYYQ,
+        subjectAreas,
+        curriculumService,
+        isStaleService,
+        ifStale,
+        jobRateLimit,
+        updateCoursesService);
+  }
+
   public UpdateCourseDataJob createForSubjectAndQuarterRange(
       String subjectArea, String start_quarterYYYYQ, String end_quarterYYYYQ, boolean ifStale) {
     return new UpdateCourseDataJob(
