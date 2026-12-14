@@ -86,13 +86,13 @@ describe("EnrollmentHistoryGraph tests", () => {
     ]);
     expect(chartData).toEqual([
       {
-        dateCreated: "2026-04-13T08:15:00.000000",
+        dateCreated: "2026-04-13",
         series0: 41,
         series1: 18,
         series2: 21,
       },
       {
-        dateCreated: "2026-05-26T19:58:14.226209",
+        dateCreated: "2026-05-26",
         series0: 48,
         series1: 24,
         series2: 27,
@@ -100,7 +100,62 @@ describe("EnrollmentHistoryGraph tests", () => {
     ]);
   });
 
-  test("adds a total from primary sections and carries values across missing timestamps", () => {
+  test("puts sections recorded moments apart on the same date", () => {
+    const { chartData } = createEnrollmentHistoryChartData(
+      enrollmentDataPointFixtures.cmpsc130aMultipleLecturesOverTime,
+      { includeTotalEnrollment: true },
+    );
+
+    expect(chartData).toEqual([
+      {
+        dateCreated: "2026-04-06",
+        series0: 32,
+        series1: 28,
+        series2: 30,
+        totalEnrollment: 90,
+      },
+      {
+        dateCreated: "2026-04-13",
+        series0: 41,
+        series1: 39,
+        series2: 40,
+        totalEnrollment: 120,
+      },
+      {
+        dateCreated: "2026-04-20",
+        series0: 48,
+        series1: 50,
+        series2: 52,
+        totalEnrollment: 150,
+      },
+    ]);
+  });
+
+  test("shows the latest enrollment when a section was recorded twice in one day", () => {
+    const { chartData, series } = createEnrollmentHistoryChartData(
+      enrollmentDataPointFixtures.cmpsc130aMultipleLecturesSameDay,
+      { includeTotalEnrollment: true },
+    );
+
+    expect(series.map(({ name }) => name)).toEqual([
+      "07609 - Section 0100",
+      "07633 - Section 0200",
+      "07617 - Section 0101",
+      "Total Enrollment",
+    ]);
+    // 48 is the 12:00 value of section 0100; the total has only the lectures
+    expect(chartData).toEqual([
+      {
+        dateCreated: "2026-04-13",
+        series0: 48,
+        series1: 30,
+        series2: 20,
+        totalEnrollment: 78,
+      },
+    ]);
+  });
+
+  test("adds a total from primary sections and carries values across missing dates", () => {
     const data = [
       {
         enrollCd: "10000",
@@ -144,9 +199,9 @@ describe("EnrollmentHistoryGraph tests", () => {
         totalEnrollment,
       ]),
     ).toEqual([
-      ["2026-04-13T08:15:00.000000", null],
-      ["2026-04-20T08:15:00.000000", 50],
-      ["2026-04-27T08:15:00.000000", 55],
+      ["2026-04-13", null],
+      ["2026-04-20", 50],
+      ["2026-04-27", 55],
     ]);
   });
 
@@ -343,6 +398,28 @@ describe("EnrollmentHistoryGraph tests", () => {
 
     expect(await screen.findByText("07609 - Section 0100")).toBeInTheDocument();
     expect(screen.queryByText("Total Enrollment")).not.toBeInTheDocument();
+  });
+
+  test("draws the markers of all sections at the same horizontal positions", () => {
+    const { container } = render(
+      <EnrollmentHistoryGraph
+        data={enrollmentDataPointFixtures.cmpsc130aMultipleLecturesOverTime}
+        includeTotalEnrollment
+      />,
+    );
+
+    const markerPositions = Array.from(
+      container.querySelectorAll(".recharts-line-dots"),
+    ).map((line) =>
+      Array.from(line.querySelectorAll(".recharts-line-dot")).map((dot) =>
+        dot.getAttribute("cx"),
+      ),
+    );
+    expect(markerPositions).toHaveLength(4); // three lectures and the total
+    expect(new Set(markerPositions[0]).size).toBe(3); // three dates
+    markerPositions.forEach((positions) =>
+      expect(positions).toEqual(markerPositions[0]),
+    );
   });
 
   test("renders multiple section lines and legend labels", async () => {
