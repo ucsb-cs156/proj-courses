@@ -23,7 +23,13 @@ const AdminRateLimitingPage = () => {
 
   // Stryker disable all
   const { data: page } = useBackend(
-    ["/api/admin/rate-limited-ips"],
+    [
+      "/api/admin/rate-limited-ips",
+      selectedPage,
+      pageSize,
+      sortField,
+      sortDirection,
+    ],
     {
       method: "GET",
       url: "/api/admin/rate-limited-ips",

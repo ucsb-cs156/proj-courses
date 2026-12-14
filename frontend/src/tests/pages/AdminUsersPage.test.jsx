@@ -117,6 +117,12 @@ describe("AdminUsersPage tests", () => {
         screen.getByTestId("UsersTable-cell-row-0-col-email"),
       ).toHaveTextContent("pconrad.cis@gmail.com");
     });
+    expect(screen.getByTestId("OurPagination-2").parentElement).toHaveClass(
+      "active",
+    );
+    expect(screen.getByTestId("OurPagination-1").parentElement).not.toHaveClass(
+      "active",
+    );
 
     const usersRequests = axiosMock.history.get.filter(
       (request) => request.url === "/api/admin/users",
