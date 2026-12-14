@@ -1,0 +1,11 @@
+import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./EnrollmentHistoryGraph-DzzGcems.js";import{n as a,t as o}from"./enrollmentDataPointFixtures-hjfxMtw-.js";var s,c,l,u,d,f,p,m,h;function g(){return(g=e((()=>{t(),r(),a(),s=n(),c={title:`components/EnrollmentHistory/EnrollmentHistoryGraph`,component:i,argTypes:{lectureCapacity:{control:{type:`number`,min:0,step:1}}}},l=e=>(0,s.jsx)(i,{...e}),u=l.bind({}),u.args={data:o.cmpsc130aLectureOverTime,lectureCapacity:60,title:`CMPSC 130A Lecture Enrollment Over Time`},d=l.bind({}),d.args={data:o.cmpsc130aMultipleSectionsOverTime,lectureCapacity:50,title:`CMPSC 130A Section Enrollment Over Time`,includeTotalEnrollment:!0},f=l.bind({}),f.args={data:o.cmpsc130aMultipleQuarters,lectureCapacity:65,title:`CMPSC 130A Enrollment Across Quarters`},p=l.bind({}),p.args={data:o.cmpsc130aMultipleLecturesOverTime,title:`CMPSC 130A Multiple Lectures Over Time`,includeTotalEnrollment:!0},m=l.bind({}),m.args={data:o.cmpsc130aMultipleLecturesSameDay,title:`CMPSC 130A Multiple Lectures on the Same Day`,includeTotalEnrollment:!0},h=[`OneLectureOverTime`,`MultipleSectionsOverTime`,`MultipleQuarters`,`MultipleLecturesOverTime`,`MultipleLecturesSameDay`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
+  return <EnrollmentHistoryGraph {...args} />;
+}`,...u.parameters?.docs?.source}}},d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`args => {
+  return <EnrollmentHistoryGraph {...args} />;
+}`,...d.parameters?.docs?.source}}},f.parameters={...f.parameters,docs:{...f.parameters?.docs,source:{originalSource:`args => {
+  return <EnrollmentHistoryGraph {...args} />;
+}`,...f.parameters?.docs?.source}}},p.parameters={...p.parameters,docs:{...p.parameters?.docs,source:{originalSource:`args => {
+  return <EnrollmentHistoryGraph {...args} />;
+}`,...p.parameters?.docs?.source}}},m.parameters={...m.parameters,docs:{...m.parameters?.docs,source:{originalSource:`args => {
+  return <EnrollmentHistoryGraph {...args} />;
+}`,...m.parameters?.docs?.source}}}})))()}g();export{p as MultipleLecturesOverTime,m as MultipleLecturesSameDay,f as MultipleQuarters,d as MultipleSectionsOverTime,u as OneLectureOverTime,h as __namedExportsOrder,c as default};
