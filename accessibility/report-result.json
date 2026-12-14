@@ -1,6 +1,6 @@
 ---
 report_result: passed
 report_written: true
-report_score: 75
+report_score: 76
 ---
-{"result": "passed", "report_written": true, "score": 75, "commit": "e815a14d3aef91131b51f34616b52a1f4e9bfe6e", "run": "https://github.com/ucsb-cs156/proj-courses/actions/runs/49194239674"}
+{"result": "passed", "report_written": true, "score": 76, "commit": "ff8253ad08b1d7f8f0690850a43a0b2634c69f22", "run": "https://github.com/ucsb-cs156/proj-courses/actions/runs/49208619569"}
