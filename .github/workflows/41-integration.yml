@@ -1,41 +1,23 @@
-# This workflow will build a Java project with Maven
-# For more information see: https://help.github.com/actions/language-and-framework-guides/building-and-testing-java-with-maven
-
 name: "41-integration: Integration tests"
 
-env:
-  # See: https://github.com/actions/setup-java#supported-distributions
-  JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }} 
+# Runs the integration tests, including those that drive a browser with Playwright.
+#
+# This is a thin wrapper around the reusable workflow in ucsb-cs156/workflows;
+# see https://github.com/ucsb-cs156/workflows/blob/main/.github/workflows/41-integration.yml
 
 on:
   workflow_dispatch:
   pull_request:
-    paths: [src/**, pom.xml, lombok.config, frontend/**]
+    paths: [src/**, pom.xml, lombok.config, frontend/**, .github/workflows/41-integration.yml]
   push:
-    branches: [ main ]
-    paths: [src/**, pom.xml, lombok.config, frontend/**]
+    branches: [main]
+    paths: [src/**, pom.xml, lombok.config, frontend/**, .github/workflows/41-integration.yml]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    # Playwright misbehaves on Ubuntu versions not yet in its version mapping (e.g. ubuntu-26.04).
-    # The PLAYWRIGHT_RUNS_ON organization/repository variable can pin the runner (e.g. ubuntu-24.04);
-    # if it is not set, fall back to ubuntu-latest.
-    runs-on: ${{ vars.PLAYWRIGHT_RUNS_ON || 'ubuntu-latest' }}
-    timeout-minutes: 10
-    
-    steps:
-    - uses: actions/checkout@v4
-
-    - name: Set up Java (version from .java-version file)
-      uses: actions/setup-java@v4
-      with:
-         distribution: ${{ env.JAVA_DISTRIBUTION }} 
-         java-version-file: ./.java-version
-         cache: 'maven'
-         cache-dependency-path: 'pom.xml' 
-
-    - name: Run IT tests with maven
-      run: |
-        INTEGRATION=true mvn -ntp -B test-compile failsafe:integration-test failsafe:verify
-
-      
+  integration:
+    uses: ucsb-cs156/workflows/.github/workflows/41-integration.yml@main
+    with:
+      JAVA_DISTRIBUTION: ${{ vars.JAVA_DISTRIBUTION || 'temurin' }}

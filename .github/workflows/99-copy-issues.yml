@@ -1,63 +1,24 @@
-name: 99 - Copy issues from starter repo
+name: "99 - Copy issues from starter repo"
 
-env:
-  GH_TOKEN: ${{ github.token }}
-  STARTER: https://github.com/ucsb-cs156/proj-courses
-  TAG: ${{vars.QXX}}
+# For a team's repo: copies all open issues with the label of the quarter (the variable QXX)
+# from the starter repo. Issues whose title is already in this repo are left out, so it can be
+# run again.
+#
+# The starter repo is worked out from the name of this repo: proj-courses-f26-01 gets the
+# issues of ucsb-cs156/proj-courses.
+#
+# This is a thin wrapper around the reusable workflow in ucsb-cs156/workflows;
+# see https://github.com/ucsb-cs156/workflows/blob/main/.github/workflows/99-copy-issues.yml
 
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  issues: write
+
 jobs:
-  initialize:
-    name: List Issues to JSON
-    runs-on: ubuntu-latest
-    outputs:
-      issues: ${{ steps.get-issues.outputs.issues }}
-
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: List Issues
-        id: get-issues
-        run: |
-            # compute repo from STARTER URL, list issues, and write JSON
-            REPO="${STARTER#https://github.com/}"
-            gh issue list --repo "$REPO" -s open -l "$TAG" --json number,title,body,labels \
-            | jq '[ (.[] | { number: .number, title: .title, body: .body, labels: ( .labels | [ .[].name ] | join(",") ) } ) ]' > issues.json
-            cat issues.json
-
-            # set multiline output "issues" to the contents of issues.json
-            if [ -s issues.json ]; then
-            echo "issues<<EOF" >> "$GITHUB_OUTPUT"
-            cat issues.json >> "$GITHUB_OUTPUT"
-            echo "EOF" >> "$GITHUB_OUTPUT"
-            else
-            echo "issues=[]" >> "$GITHUB_OUTPUT"
-            fi
-
-          # The following line can be uncommented for a simple test of later stages
-          # echo 'issues=[{"title":"test", "number": 1, "body": "test body", "labels" : "a,b"}]' >> "$GITHUB_OUTPUT"
-
-  addIssuesToRepo:
-    name: Add issue (${{ matrix.value.number }}) to repo
-    runs-on: ubuntu-latest
-    needs: [initialize]
-
-    env:
-      destination: target/site/apidocs
-    strategy:
-      matrix:
-        value: ${{ fromJSON(needs.initialize.outputs.issues)}}
-
-    steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Create issue
-        uses: dacbd/create-issue-action@main
-        with:
-          token: ${{ github.token }}
-          title: ${{ matrix.value.title }}
-          body: ${{ matrix.value.body }}
-          labels: ${{ matrix.value.labels }}
+  copy-issues:
+    uses: ucsb-cs156/workflows/.github/workflows/99-copy-issues.yml@main
+    with:
+      LABEL: ${{ vars.QXX }}
