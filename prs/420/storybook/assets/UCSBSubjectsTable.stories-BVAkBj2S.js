@@ -1,5 +1,0 @@
-import{n as e}from"./rolldown-runtime-DkW27tQK.js";import{t}from"./react-B6tGW3fj.js";import{t as n}from"./jsx-runtime-ATHzeHXA.js";import{n as r,t as i}from"./ucsbSubjectsFixtures-CTZVfVs_.js";import{n as a,t as o}from"./UCSBSubjectsTable-DGzDtM41.js";var s,c,l,u,d,f;function p(){return(p=e((()=>{t(),a(),i(),s=n(),c={title:`components/UCSBSubjects/UCSBSubjectsTable`,component:o},l=e=>(0,s.jsx)(o,{...e}),u=l.bind({}),u.args={subjects:[]},d=l.bind({}),d.args={subjects:r.threeSubjects},f=[`Empty`,`ThreeSubjects`],u.parameters={...u.parameters,docs:{...u.parameters?.docs,source:{originalSource:`args => {
-  return <UCSBSubjectsTable {...args} />;
-}`,...u.parameters?.docs?.source}}},d.parameters={...d.parameters,docs:{...d.parameters?.docs,source:{originalSource:`args => {
-  return <UCSBSubjectsTable {...args} />;
-}`,...d.parameters?.docs?.source}}}})))()}p();export{u as Empty,d as ThreeSubjects,f as __namedExportsOrder,c as default};
