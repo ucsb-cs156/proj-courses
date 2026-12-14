@@ -298,7 +298,7 @@ describe("EnrollmentHistoryIndexPage tests", () => {
       await waitFor(() => expect(resolveCourseHistory).toBeDefined());
       expect(queryClient.isFetching([courseHistoryUrl])).toBe(1);
       expect(
-        within(graph).getByRole("heading", { name: "SPRING 2026" }),
+        within(graph).getByRole("heading", { name: "SPRING 2026 - GEOG 16" }),
       ).toBeInTheDocument();
       expect(
         screen.queryByText("Loading enrollment history..."),
@@ -311,7 +311,7 @@ describe("EnrollmentHistoryIndexPage tests", () => {
         expect(queryClient.isFetching([courseHistoryUrl])).toBe(0),
       );
       expect(
-        within(graph).getByRole("heading", { name: "SPRING 2026" }),
+        within(graph).getByRole("heading", { name: "SPRING 2026 - GEOG 16" }),
       ).toBeInTheDocument();
       expect(
         screen.queryByText(/No matching enrollment history/),
@@ -329,11 +329,12 @@ describe("EnrollmentHistoryIndexPage tests", () => {
     },
   );
 
-  test("graphs each lecture and its discussion sections with the lecture instructor", async () => {
+  test("graphs each lecture and its discussion sections with the course title and lecture instructor", async () => {
     axiosMock.onGet("/api/public/courseovertime/search").reply(200, [
       {
         quarter: "20262",
         courseId: "GEOG 16A ",
+        title: "MAPS AND SPATIAL REASONING",
         primary: {
           section: "0100",
           instructors: [{ instructor: "LEE A" }],
@@ -421,17 +422,17 @@ describe("EnrollmentHistoryIndexPage tests", () => {
     // The graphs have compact headings, since the page may show many of them.
     expect(
       within(graphs[0]).getByRole("heading", {
-        name: "WINTER 2026",
+        name: "WINTER 2026 - GEOG 16A",
       }),
     ).toHaveClass("h5");
     expect(
       await within(graphs[1]).findByRole("heading", {
-        name: "SPRING 2026 - LEE A",
+        name: "SPRING 2026 - GEOG 16A - MAPS AND SPATIAL REASONING - LEE A",
       }),
     ).toBeInTheDocument();
     expect(
       within(graphs[2]).getByRole("heading", {
-        name: "SPRING 2026 - PATEL B",
+        name: "SPRING 2026 - GEOG 16A - PATEL B",
       }),
     ).toBeInTheDocument();
     expect(
@@ -550,8 +551,10 @@ describe("EnrollmentHistoryIndexPage tests", () => {
           await screen.findByText(/No matching enrollment history/),
         ).toBeInTheDocument();
       } else {
+        const graph = await screen.findByTestId("enrollment-history-graph");
+        // This data point has no course id, so the heading is the quarter alone.
         expect(
-          await screen.findByTestId("enrollment-history-graph"),
+          within(graph).getByRole("heading", { name: "SPRING 2026" }),
         ).toBeInTheDocument();
         expect(
           screen.queryByText(/No matching enrollment history/),

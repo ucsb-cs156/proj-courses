@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { fromFormat, quarterRange } from "main/utils/quarterUtilities";
 import EnrollmentHistoryGraph from "main/components/EnrollmentHistory/EnrollmentHistoryGraph";
+import { formatCourseId } from "main/components/EnrollmentHistory/EnrollmentHistoryHelper";
 import { useSystemInfo } from "main/utils/systemInfo";
 import SingleQuarterDropdown from "main/components/Quarters/SingleQuarterDropdown";
 import BasicLayout from "main/layouts/BasicLayout/BasicLayout";
@@ -55,9 +56,10 @@ export default function EnrollmentHistoryIndexPage() {
     { enabled: search.isSuccess && search.data.length > 0 },
   );
   const metadataByLecture = new Map();
-  courseHistory?.forEach(({ quarter, courseId, primary }) => {
+  courseHistory?.forEach(({ quarter, courseId, title, primary }) => {
     if (primary?.section?.endsWith("00")) {
       metadataByLecture.set(lectureKey(quarter, courseId, primary.section), {
+        courseTitle: title,
         instructors: formatInstructors(primary.instructors),
         capacity: primary.maxEnroll,
       });
@@ -202,8 +204,17 @@ export default function EnrollmentHistoryIndexPage() {
         {[...historyByLecture.keys()].sort().map((key) => {
           const data = historyByLecture.get(key);
           const quarter = fromFormat(data[0].yyyyq);
-          const { instructors, capacity } = metadataByLecture.get(key) ?? {};
-          const title = instructors ? `${quarter} - ${instructors}` : quarter;
+          const { courseTitle, instructors, capacity } =
+            metadataByLecture.get(key) ?? {};
+          // Leave out whatever is not known, e.g. while the course details load.
+          const title = [
+            quarter,
+            formatCourseId(data[0].courseId),
+            courseTitle,
+            instructors,
+          ]
+            .filter(Boolean)
+            .join(" - ");
           return (
             <EnrollmentHistoryGraph
               key={key}
