@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AdminUpdatesPage from "main/pages/Admin/AdminUpdatesPage.jsx";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter } from "react-router-dom";
@@ -129,5 +129,41 @@ describe("AdminUpdatesPage tests", () => {
       sortField: "lastUpdate",
       sortDirection: "DESC",
     });
+  });
+
+  test("clicking a page number requests that page and highlights it", async () => {
+    axiosMock.onGet("/api/updates").reply(200, {
+      content: updatesFixtures.threeUpdatesPage.content,
+      totalPages: 3,
+    });
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminUpdatesPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const pageTwo = await screen.findByTestId("OurPagination-2");
+    expect(screen.getByTestId("OurPagination-1").parentElement).toHaveClass(
+      "active",
+    );
+    expect(pageTwo.parentElement).not.toHaveClass("active");
+
+    fireEvent.click(pageTwo);
+
+    await waitFor(() => {
+      const requests = axiosMock.history.get.filter(
+        (request) => request.url === "/api/updates",
+      );
+      expect(requests[requests.length - 1].params.page).toBe(1);
+    });
+    expect(screen.getByTestId("OurPagination-2").parentElement).toHaveClass(
+      "active",
+    );
+    expect(screen.getByTestId("OurPagination-1").parentElement).not.toHaveClass(
+      "active",
+    );
   });
 });

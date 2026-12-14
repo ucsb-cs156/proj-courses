@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "react-query";
 import { MemoryRouter } from "react-router-dom";
 import axios from "axios";
@@ -136,7 +136,13 @@ describe("AdminRateLimitingPage tests", () => {
     const validSortFieldRegex = /^(?:requestCount|lastRequestAt)$/;
     const validSortDirectionRegex = /^(?:ASC|DESC)$/;
     expect(useBackendSpy).toHaveBeenCalledWith(
-      ["/api/admin/rate-limited-ips"],
+      [
+        "/api/admin/rate-limited-ips",
+        1,
+        expect.stringMatching(validPageSizeRegex),
+        expect.stringMatching(validSortFieldRegex),
+        expect.stringMatching(validSortDirectionRegex),
+      ],
       {
         method: "GET",
         url: "/api/admin/rate-limited-ips",
@@ -151,5 +157,41 @@ describe("AdminRateLimitingPage tests", () => {
     );
 
     useBackendSpy.mockRestore();
+  });
+
+  test("clicking a page number requests that page and highlights it", async () => {
+    axiosMock.onGet("/api/admin/rate-limited-ips").reply(200, {
+      content: rateLimitedIPFixtures.threeIPsPage.content,
+      totalPages: 3,
+    });
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AdminRateLimitingPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    const pageTwo = await screen.findByTestId("OurPagination-2");
+    expect(screen.getByTestId("OurPagination-1").parentElement).toHaveClass(
+      "active",
+    );
+    expect(pageTwo.parentElement).not.toHaveClass("active");
+
+    fireEvent.click(pageTwo);
+
+    await waitFor(() => {
+      const requests = axiosMock.history.get.filter(
+        (request) => request.url === "/api/admin/rate-limited-ips",
+      );
+      expect(requests[requests.length - 1].params.page).toBe(1);
+    });
+    expect(screen.getByTestId("OurPagination-2").parentElement).toHaveClass(
+      "active",
+    );
+    expect(screen.getByTestId("OurPagination-1").parentElement).not.toHaveClass(
+      "active",
+    );
   });
 });
