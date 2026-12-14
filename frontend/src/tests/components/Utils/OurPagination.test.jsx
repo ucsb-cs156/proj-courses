@@ -331,4 +331,16 @@ describe("OurPagination tests", () => {
       within(screen.getByTestId("OurPagination-2")).getByText("(current)"),
     ).toBeInTheDocument();
   });
+
+  test("next and prev stay on page 1 when there are no pages", async () => {
+    mockStateWrapper.mockClear();
+    render(<PaginationWrapper beginActivePage={1} args={{ totalPages: 0 }} />);
+
+    checkTestIdsInOrder(["OurPagination-prev", "OurPagination-next"]);
+
+    fireEvent.click(screen.getByTestId("OurPagination-next"));
+    fireEvent.click(screen.getByTestId("OurPagination-prev"));
+
+    expect(mockStateWrapper.mock.calls).toEqual([[1], [1]]);
+  });
 });

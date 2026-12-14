@@ -8,7 +8,8 @@ const OurPagination = ({
   testId = "OurPagination",
 }) => {
   const nextPage = () => {
-    const newPage = Math.min(currentActivePage + 1, totalPages);
+    // Never below 1: totalPages is 0 when there are no results
+    const newPage = Math.max(Math.min(currentActivePage + 1, totalPages), 1);
     updateActivePage(newPage);
   };
   const prevPage = () => {
