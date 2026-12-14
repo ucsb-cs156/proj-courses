@@ -51,7 +51,7 @@ describe("utils/systemInfo tests", () => {
       expect(queryState).toBeDefined();
 
       // Wait for any pending async fetch to complete to avoid act() warnings
-      await waitFor(() => result.current.isFetched);
+      await waitFor(() => expect(result.current.isFetched).toBe(true));
     });
 
     test("useSystemInfo caches data for 24 hours", async () => {
@@ -90,7 +90,7 @@ describe("utils/systemInfo tests", () => {
         wrapper,
       });
 
-      await waitFor(() => result.current.isFetched);
+      await waitFor(() => expect(result.current.isFetched).toBe(true));
 
       expect(result.current.data).toEqual(systemInfoFixtures.showingBoth);
       queryClient.clear();
@@ -111,7 +111,7 @@ describe("utils/systemInfo tests", () => {
         wrapper,
       });
 
-      await waitFor(() => result1.current.isFetched);
+      await waitFor(() => expect(result1.current.isFetched).toBe(true));
       expect(axiosMock.history.get.length).toBe(1);
 
       // Render a second instance of the hook; it should use cached data and not call the API again
@@ -119,7 +119,7 @@ describe("utils/systemInfo tests", () => {
         wrapper,
       });
 
-      await waitFor(() => result2.current.isFetched);
+      await waitFor(() => expect(result2.current.isFetched).toBe(true));
       expect(axiosMock.history.get.length).toBe(1);
 
       expect(result2.current.data).toEqual(systemInfoFixtures.showingBoth);
@@ -140,7 +140,7 @@ describe("utils/systemInfo tests", () => {
         wrapper,
       });
 
-      await waitFor(() => result.current.isFetched);
+      await waitFor(() => expect(result.current.isFetched).toBe(true));
       expect(console.error).toHaveBeenCalled();
       const errorMessage = console.error.mock.calls[0][0];
       expect(errorMessage).toMatch(/Error invoking axios.get:/);
