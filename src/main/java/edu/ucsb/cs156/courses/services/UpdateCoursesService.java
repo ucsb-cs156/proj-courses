@@ -70,7 +70,8 @@ public class UpdateCoursesService {
       }
     }
 
-    Update update = new Update(null, subjectArea, quarterYYYYQ, saved, updated, errors, null);
+    Update update =
+        new Update(null, subjectArea, quarterYYYYQ, saved, updated, errors, null, errors == 0);
     return fromJob ? updateCollection.save(update) : update;
   }
 
