@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 FROM maven:3.9.16-eclipse-temurin-25-noble AS builder
 
 WORKDIR /home/app
