@@ -36,28 +36,49 @@ public class UsersController extends ApiController {
     return ResponseEntity.ok().body(body);
   }
 
-  public static final int AUTOCOMPLETE_MIN_CHARS = 2;
-  // One more than the frontend's maxSuggestions (10), so the UI can tell
-  // "exactly 10 matches" apart from "more than 10 matches".
-  public static final int AUTOCOMPLETE_MAX_RESULTS = 11;
-
-  @Operation(summary = "Autocomplete users by name or email (case-insensitive substring match)")
+  @Operation(summary = "Search users by email, first name, last name or full name, with pages")
   @PreAuthorize("hasRole('ROLE_ADMIN')")
-  @GetMapping("/autocomplete")
-  public List<User> autocomplete(
+  @GetMapping("/q")
+  public Iterable<User> usersByNameAndEmail(
       @Parameter(
-              name = "q",
-              description = "text to look for in the user's full name or email",
-              example = "ph",
+              name = "searchString",
+              description = "text to look for in email and names, case-insensitive",
+              example = "gaucho",
               required = true)
           @RequestParam
-          String q) {
-    String trimmed = q.trim();
-    if (trimmed.length() < AUTOCOMPLETE_MIN_CHARS) {
-      return List.of();
-    }
-    return userRepository.findByFullNameContainingIgnoreCaseOrEmailContainingIgnoreCase(
-        trimmed, trimmed, PageRequest.of(0, AUTOCOMPLETE_MAX_RESULTS));
+          String searchString,
+      @Parameter(
+              name = "page",
+              description = "what page of the data",
+              example = "0",
+              required = true)
+          @RequestParam
+          int page,
+      @Parameter(
+              name = "pageSize",
+              description = "size of each page",
+              example = "5",
+              required = true)
+          @RequestParam
+          int pageSize,
+      @Parameter(
+              name = "sortField",
+              description = "field to sort by",
+              example = "email",
+              required = true)
+          @RequestParam
+          String sortField,
+      @Parameter(
+              name = "sortDirection",
+              description = "sort direction",
+              example = "ASC",
+              required = true)
+          @RequestParam
+          String sortDirection) {
+    PageRequest pageRequest = buildPageRequest(page, pageSize, sortField, sortDirection);
+    return userRepository
+        .findByEmailContainingIgnoreCaseOrGivenNameContainingIgnoreCaseOrFamilyNameContainingIgnoreCaseOrFullNameContainingIgnoreCase(
+            searchString, searchString, searchString, searchString, pageRequest);
   }
 
   @Operation(summary = "Get a list of all users with pages")
@@ -93,6 +114,14 @@ public class UsersController extends ApiController {
           @RequestParam
           String sortDirection)
       throws JsonProcessingException {
+    PageRequest pageRequest = buildPageRequest(page, pageSize, sortField, sortDirection);
+
+    Iterable<User> users = userRepository.findAll(pageRequest);
+    return users;
+  }
+
+  private PageRequest buildPageRequest(
+      int page, int pageSize, String sortField, String sortDirection) {
     List<String> allowedSortFields = Arrays.asList("givenName", "familyName", "email");
     if (!allowedSortFields.contains(sortField)) {
       throw new IllegalArgumentException(
@@ -113,9 +142,6 @@ public class UsersController extends ApiController {
       sortDirectionObject = Direction.DESC;
     }
 
-    PageRequest pageRequest = PageRequest.of(page, pageSize, sortDirectionObject, sortField);
-
-    Iterable<User> users = userRepository.findAll(pageRequest);
-    return users;
+    return PageRequest.of(page, pageSize, sortDirectionObject, sortField);
   }
 }
