@@ -26,7 +26,10 @@ permissions:
   contents: write
   pages: write
   id-token: write
-  pull-requests: read
+  # The shared workflow asks for the next two. If one is missing here, GitHub
+  # does not start the run at all (startup failure), and there is no "enforce" check.
+  actions: read
+  pull-requests: write
 
 
 # The name "enforce" for this job is important; do not change it. The
