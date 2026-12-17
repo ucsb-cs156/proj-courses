@@ -19,6 +19,8 @@ The lines in the instructions where you need to modify something are marked with
 
 The other line you can copy/paste as is, except for changing `courses` to whatever your app name will be (e.g. `courses-qa`, `courses-dev-cgaucho`, `courses-pr235`).
 
+The line `dokku git:set courses keep-git-dir true` makes dokku include the `.git` directory in the Docker build, so that the app can record which commit was deployed (shown on the Developer Info page). The build works without this setting, but the commit then shows as `unknown`.
+
 ### Create `courses`
 
 ```
