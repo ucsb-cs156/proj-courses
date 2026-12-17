@@ -65,9 +65,11 @@ describe("AppNavbar tests", () => {
     expect(
       screen.getByTestId("appnavbar-admin-loadsubjects"),
     ).toBeInTheDocument();
+    // There is no admin page for personal schedules, so the menu must not link to one
     expect(
-      screen.getByTestId(/appnavbar-admin-personalschedule/),
-    ).toBeInTheDocument();
+      screen.queryByTestId("appnavbar-admin-personalschedule"),
+    ).not.toBeInTheDocument();
+    expect(adminMenu).not.toHaveTextContent("Personal Schedules");
     expect(screen.getByTestId("appnavbar-admin-jobs")).toBeInTheDocument();
     expect(
       screen.getByTestId("appnavbar-admin-rate-limiting"),

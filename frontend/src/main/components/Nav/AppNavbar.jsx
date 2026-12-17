@@ -169,13 +169,6 @@ export default function AppNavbar({
                   </NavDropdown.Item>
                   <NavDropdown.Item
                     as={Link}
-                    to="/admin/personalschedule"
-                    data-testid="appnavbar-admin-personalschedule"
-                  >
-                    Personal Schedules
-                  </NavDropdown.Item>
-                  <NavDropdown.Item
-                    as={Link}
                     to="/admin/loadsubjects"
                     data-testid="appnavbar-admin-loadsubjects"
                   >
