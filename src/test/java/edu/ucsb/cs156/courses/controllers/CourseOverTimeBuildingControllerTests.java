@@ -283,4 +283,59 @@ public class CourseOverTimeBuildingControllerTests extends ControllerTestCase {
 
     assertEquals(expected, actual);
   }
+
+  private static ConvertedSection makeConvertedSection(
+      String quarter, String courseId, String section) {
+    return ConvertedSection.builder()
+        .courseInfo(CourseInfo.builder().quarter(quarter).courseId(courseId).build())
+        .section(Section.builder().section(section).build())
+        .build();
+  }
+
+  @Test
+  public void test_buildingsearch_sorts_by_quarter_then_course_id_then_section() throws Exception {
+    ConvertedSection anth = makeConvertedSection("20261", "ANTH      2  -1", "0100");
+    ConvertedSection cmpsc8 = makeConvertedSection("20261", "CMPSC     8  -1", "0101");
+    ConvertedSection cmpsc16Section1 = makeConvertedSection("20261", "CMPSC    16  -1", "0101");
+    ConvertedSection cmpsc16Section2 = makeConvertedSection("20261", "CMPSC    16  -1", "0102");
+    ConvertedSection writ2Lecture2 = makeConvertedSection("20261", "WRIT      2  -2", "0200");
+    ConvertedSection writ2Lecture10 = makeConvertedSection("20261", "WRIT      2  -10", "1000");
+    ConvertedSection olderAnth = makeConvertedSection("20254", "ANTH      2  -1", "0100");
+    ConvertedSection olderCmpsc = makeConvertedSection("20254", "CMPSC     8  -1", "0100");
+
+    when(convertedSectionCollection.findByQuarterRangeAndBuildingCode("20254", "20261", "PHELP"))
+        .thenReturn(
+            List.of(
+                olderCmpsc,
+                writ2Lecture10,
+                cmpsc16Section2,
+                olderAnth,
+                cmpsc16Section1,
+                cmpsc8,
+                writ2Lecture2,
+                anth));
+
+    MvcResult response =
+        mockMvc
+            .perform(
+                get("/api/public/courseovertime/buildingsearch")
+                    .param("startQtr", "20254")
+                    .param("endQtr", "20261")
+                    .param("buildingCode", "PHELP"))
+            .andExpect(status().isOk())
+            .andReturn();
+
+    String expected =
+        mapper.writeValueAsString(
+            List.of(
+                anth,
+                cmpsc8,
+                cmpsc16Section1,
+                cmpsc16Section2,
+                writ2Lecture2,
+                writ2Lecture10,
+                olderAnth,
+                olderCmpsc));
+    assertEquals(expected, response.getResponse().getContentAsString());
+  }
 }
