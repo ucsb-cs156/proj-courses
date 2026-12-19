@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.courses.collections.ConvertedSectionCollection;
 import edu.ucsb.cs156.courses.documents.ConvertedSection;
+import edu.ucsb.cs156.courses.utilities.CourseUtilities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
@@ -26,7 +27,9 @@ public class CourseOverTimeBuildingController {
 
   @Autowired ConvertedSectionCollection convertedSectionCollection;
 
-  @Operation(summary = "Get a list of courses over time, filtered by (abbreviated) building code")
+  @Operation(
+      summary = "Get a list of courses over time, filtered by (abbreviated) building code",
+      description = "Sorted by quarter, newest first, then by course id, then by section number.")
   @GetMapping(value = "/buildingsearch", produces = "application/json")
   public ResponseEntity<String> search(
       @Parameter(
@@ -58,7 +61,11 @@ public class CourseOverTimeBuildingController {
             convertedSectionCollection.findByQuarterRangeAndBuildingCode(
                 startQtr, endQtr, buildingCode));
 
-    courseResults.sort(new ConvertedSection.ConvertedSectionSortDescendingByQuarterComparator());
+    courseResults.sort(
+        new ConvertedSection.ConvertedSectionSortDescendingByQuarterComparator()
+            .thenComparing(
+                CourseUtilities.byCourseIdAndSection(
+                    cs -> cs.getCourseInfo().getCourseId(), cs -> cs.getSection().getSection())));
 
     String body = mapper.writeValueAsString(courseResults);
 
