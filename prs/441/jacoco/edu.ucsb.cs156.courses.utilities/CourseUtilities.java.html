@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CourseUtilities.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">courses</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.courses.utilities</a> &gt; <span class="el_source">CourseUtilities.java</span></div><h1>CourseUtilities.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.courses.utilities;
+
+import java.util.Comparator;
+import java.util.function.Function;
+
+/** static utility methods for dealing with courses */
+public class CourseUtilities {
+
+  /** Length of a course id without its lecture number: subject (8), number (3), suffix (2). */
+  private static final int COURSE_ID_LENGTH = 13;
+
+  // Utility class; this allows jacoco to be satisified that constructors are
+  // covered.
+  private CourseUtilities() {}
+
+  /**
+   * Given a subject area and course number, return a course id that is formatted similarly to the
+   * precise way that course numbers are formatted in UCSB's GOLD system.
+   *
+   * &lt;p&gt;That format has the subject area left justified in an 8 character field, followed by the
+   * course number right justified in a 3 character field, followed by the suffix (if any) left
+   * justified in a 2 character field.
+   *
+   * &lt;p&gt;However, we use this function to query rtora's CSV files with grade data, at
+   * https://github.com/rtora/UCSB_Grades/ in which this course id is trimmed, such that there are
+   * never ending spaces.
+   *
+   * &lt;p&gt;Therefore, we intentionally also trim the result course id in this function to properly
+   * query the CSV files. For example, CMPSC 130A would typically be written:
+   *
+   * &lt;p&gt;&quot;CMPSC 130A &quot;
+   *
+   * &lt;p&gt;but we return &quot;CMPSC 130A&quot; to query the CSV file.
+   *
+   * @param subjectArea subject area, such as CMPSC
+   * @param courseNumber course number, such as 130A
+   * @return formatted course number
+   */
+  public static String makeFormattedCourseId(String subjectArea, String courseNumber) {
+<span class="fc" id="L40">    String[] nums = courseNumber.split(&quot;[a-zA-Z]+&quot;);</span>
+<span class="fc" id="L41">    String[] suffs = courseNumber.split(&quot;[0-9]+&quot;);</span>
+<span class="fc" id="L42">    String result = &quot;&quot;;</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">    if (suffs.length &lt; 2) { // no suffix</span>
+<span class="fc" id="L44">      result =</span>
+<span class="fc" id="L45">          String.format(&quot;%-8s&quot;, subjectArea) // 'CMPSC '</span>
+<span class="fc" id="L46">              + String.format(&quot;%3s&quot;, nums[0]) // ' 8'</span>
+      ;
+    } else {
+<span class="fc" id="L49">      result =</span>
+<span class="fc" id="L50">          String.format(&quot;%-8s&quot;, subjectArea) // 'CMPSC '</span>
+<span class="fc" id="L51">              + String.format(&quot;%3s&quot;, nums[0]) // ' 8'</span>
+<span class="fc" id="L52">              + String.format(&quot;%-2s&quot;, suffs[1]) // 'A '</span>
+      ;
+    }
+<span class="fc" id="L55">    return result.trim();</span>
+  }
+
+  /**
+   * Convert a quarter string (e.g., &quot;Winter&quot;, &quot;Spring&quot;) to its corresponding digit.
+   *
+   * @param quarter the quarter string (e.g., &quot;Winter&quot;, &quot;Spring&quot;)
+   * @return the digit representing the quarter (1-4), or 0 if invalid
+   */
+  public static String quarterToDigit(String quarter) {
+<span class="fc bfc" id="L65" title="All 5 branches covered.">    return switch (quarter) {</span>
+<span class="fc" id="L66">      case &quot;Winter&quot; -&gt; &quot;1&quot;;</span>
+<span class="fc" id="L67">      case &quot;Spring&quot; -&gt; &quot;2&quot;;</span>
+<span class="fc" id="L68">      case &quot;Summer&quot; -&gt; &quot;3&quot;;</span>
+<span class="fc" id="L69">      case &quot;Fall&quot; -&gt; &quot;4&quot;;</span>
+<span class="fc" id="L70">      default -&gt; &quot;0&quot;;</span>
+    };
+  }
+
+  /**
+   * Remove the lecture number, if any, from the end of a course id. An id without a lecture number
+   * is unchanged. For example:
+   *
+   * &lt;pre&gt;
+   * &quot;WRIT      2  -10&quot; becomes &quot;WRIT      2  &quot;
+   * &quot;ES   1-  17  -1&quot;  becomes &quot;ES   1-  17  &quot;
+   * &lt;/pre&gt;
+   *
+   * &lt;p&gt;The second example is course 17 of subject area &quot;ES 1-&quot;. Because a subject area can contain
+   * a hyphen, this cuts at a fixed length, not at the first hyphen.
+   *
+   * @param courseId course id as formatted by the UCSB API, or null
+   * @return the course id without its lecture number, or null if courseId is null
+   */
+  static String withoutLectureNumber(String courseId) {
+<span class="fc bfc" id="L90" title="All 2 branches covered.">    return courseId == null</span>
+<span class="fc" id="L91">        ? null</span>
+<span class="fc" id="L92">        : courseId.substring(0, Math.min(COURSE_ID_LENGTH, courseId.length()));</span>
+  }
+
+  /**
+   * Order by course id, then by section number, with nulls last. The section number (e.g. 0200,
+   * 1000) puts lecture 2 before lecture 10, which comparing the ids &quot;...-2&quot; and &quot;...-10&quot; as text
+   * would not.
+   *
+   * @param &lt;T&gt; the type of object to sort
+   * @param courseId gets the course id, as formatted by the UCSB API, from an object
+   * @param section gets the section number, such as 0100, from an object
+   * @return a comparator that sorts by course id, then by section number
+   */
+  public static &lt;T&gt; Comparator&lt;T&gt; byCourseIdAndSection(
+      Function&lt;T, String&gt; courseId, Function&lt;T, String&gt; section) {
+<span class="fc" id="L107">    Comparator&lt;String&gt; nullsLast = Comparator.nullsLast(Comparator.naturalOrder());</span>
+<span class="fc" id="L108">    return Comparator.comparing((T t) -&gt; withoutLectureNumber(courseId.apply(t)), nullsLast)</span>
+<span class="fc" id="L109">        .thenComparing(section, nullsLast);</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
