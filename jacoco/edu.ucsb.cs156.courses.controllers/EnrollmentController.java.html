@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -32,11 +33,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
-<span class="fc" id="L35">@Slf4j</span>
+<span class="fc" id="L36">@Slf4j</span>
 @Tag(name = &quot;API for enrollment data&quot;)
 @RequestMapping(&quot;/api/enrollment&quot;)
 @RestController
-<span class="fc" id="L39">public class EnrollmentController extends ApiController {</span>
+<span class="fc" id="L40">public class EnrollmentController extends ApiController {</span>
 
   @Autowired EnrollmentDataPointRepository enrollmentDataPointRepository;
   @Autowired private EnrollmentCSVService enrollmentCSVService;
@@ -80,14 +81,15 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
       @Parameter(name = &quot;section&quot;, description = &quot;section number&quot;, example = &quot;0100&quot;)
           @RequestParam(required = false)
           String section) {
-<span class="fc" id="L83">    String courseId = CourseUtilities.makeFormattedCourseId(subjectArea, courseNumber);</span>
-<span class="fc" id="L84">    return enrollmentDataPointRepository.findByQuarterRangeAndCourseIdAndOptionalFilters(</span>
+<span class="fc" id="L84">    String courseId = CourseUtilities.makeFormattedCourseId(subjectArea, courseNumber);</span>
+<span class="fc" id="L85">    return enrollmentDataPointRepository.findByQuarterRangeAndCourseIdAndOptionalFilters(</span>
         startQtr, endQtr, courseId, enrollCd, section);
   }
 
   @Operation(
       summary = &quot;Download Enrollment Data as CSV File&quot;,
-      description = &quot;Returns a CSV file as a response&quot;,
+      description =
+          &quot;Returns a CSV file as a response, sorted by course id, then by section number, then by date collected&quot;,
       responses = {
         @ApiResponse(
             responseCode = &quot;200&quot;,
@@ -105,34 +107,46 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
           String yyyyq)
       throws IOException {
 
-<span class="fc" id="L108">    StreamingResponseBody stream =</span>
+<span class="fc" id="L110">    StreamingResponseBody stream =</span>
         (outputStream) -&gt; {
-<span class="fc" id="L110">          Iterable&lt;EnrollmentDataPoint&gt; iterable = enrollmentDataPointRepository.findByYyyyq(yyyyq);</span>
-<span class="fc" id="L111">          List&lt;EnrollmentCSV&gt; list =</span>
-<span class="fc" id="L112">              Streamable.of(iterable).toList().stream()</span>
-<span class="fc" id="L113">                  .map(enrollmentDataPoint -&gt; EnrollmentCSV.fromEntity(enrollmentDataPoint))</span>
-<span class="fc" id="L114">                  .collect(Collectors.toList());</span>
+<span class="fc" id="L112">          Iterable&lt;EnrollmentDataPoint&gt; iterable = enrollmentDataPointRepository.findByYyyyq(yyyyq);</span>
 
-<span class="fc" id="L116">          try (Writer writer = new OutputStreamWriter(outputStream, StandardCharsets.UTF_8)) {</span>
+          // Sort here, not with ORDER BY in the query: PostgreSQL may ignore the spaces in the
+          // course ids, which would put CMPSC 130A before CMPSC 16.
+<span class="fc" id="L116">          Comparator&lt;EnrollmentDataPoint&gt; byCourseIdAndSection =</span>
+<span class="fc" id="L117">              CourseUtilities.byCourseIdAndSection(</span>
+                  EnrollmentDataPoint::getCourseId, EnrollmentDataPoint::getSection);
+<span class="fc" id="L119">          Comparator&lt;EnrollmentDataPoint&gt; byCourseIdSectionAndDate =</span>
+<span class="fc" id="L120">              byCourseIdAndSection.thenComparing(</span>
+                  EnrollmentDataPoint::getDateCreated,
+<span class="fc" id="L122">                  Comparator.nullsLast(Comparator.naturalOrder()));</span>
+
+<span class="fc" id="L124">          List&lt;EnrollmentCSV&gt; list =</span>
+<span class="fc" id="L125">              Streamable.of(iterable).toList().stream()</span>
+<span class="fc" id="L126">                  .sorted(byCourseIdSectionAndDate)</span>
+<span class="fc" id="L127">                  .map(enrollmentDataPoint -&gt; EnrollmentCSV.fromEntity(enrollmentDataPoint))</span>
+<span class="fc" id="L128">                  .collect(Collectors.toList());</span>
+
+<span class="fc" id="L130">          try (Writer writer = new OutputStreamWriter(outputStream, StandardCharsets.UTF_8)) {</span>
             try {
-<span class="fc" id="L118">              StatefulBeanToCsv&lt;EnrollmentCSV&gt; beanToCsvWriter =</span>
-<span class="fc" id="L119">                  enrollmentCSVService.getStatefulBeanToCSV(writer);</span>
-<span class="fc" id="L120">              beanToCsvWriter.write(list);</span>
-<span class="fc" id="L121">            } catch (CsvDataTypeMismatchException | CsvRequiredFieldEmptyException e) {</span>
-<span class="fc" id="L122">              log.error(&quot;Error writing CSV file&quot;, e);</span>
-<span class="fc" id="L123">              throw new IOException(&quot;Error writing CSV file: &quot; + e.getMessage());</span>
-<span class="fc" id="L124">            }</span>
+<span class="fc" id="L132">              StatefulBeanToCsv&lt;EnrollmentCSV&gt; beanToCsvWriter =</span>
+<span class="fc" id="L133">                  enrollmentCSVService.getStatefulBeanToCSV(writer);</span>
+<span class="fc" id="L134">              beanToCsvWriter.write(list);</span>
+<span class="fc" id="L135">            } catch (CsvDataTypeMismatchException | CsvRequiredFieldEmptyException e) {</span>
+<span class="fc" id="L136">              log.error(&quot;Error writing CSV file&quot;, e);</span>
+<span class="fc" id="L137">              throw new IOException(&quot;Error writing CSV file: &quot; + e.getMessage());</span>
+<span class="fc" id="L138">            }</span>
           }
-<span class="fc" id="L126">        };</span>
+<span class="fc" id="L140">        };</span>
 
-<span class="fc" id="L128">    return ResponseEntity.ok()</span>
-<span class="fc" id="L129">        .contentType(MediaType.parseMediaType(&quot;text/csv; charset=UTF-8&quot;))</span>
-<span class="fc" id="L130">        .header(</span>
+<span class="fc" id="L142">    return ResponseEntity.ok()</span>
+<span class="fc" id="L143">        .contentType(MediaType.parseMediaType(&quot;text/csv; charset=UTF-8&quot;))</span>
+<span class="fc" id="L144">        .header(</span>
             HttpHeaders.CONTENT_DISPOSITION,
-<span class="fc" id="L132">            String.format(&quot;attachment;filename=enrollment_%s.csv&quot;, yyyyq))</span>
-<span class="fc" id="L133">        .header(HttpHeaders.CONTENT_TYPE, &quot;text/csv; charset=UTF-8&quot;)</span>
-<span class="fc" id="L134">        .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.CONTENT_DISPOSITION)</span>
-<span class="fc" id="L135">        .body(stream);</span>
+<span class="fc" id="L146">            String.format(&quot;attachment;filename=enrollment_%s.csv&quot;, yyyyq))</span>
+<span class="fc" id="L147">        .header(HttpHeaders.CONTENT_TYPE, &quot;text/csv; charset=UTF-8&quot;)</span>
+<span class="fc" id="L148">        .header(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, HttpHeaders.CONTENT_DISPOSITION)</span>
+<span class="fc" id="L149">        .body(stream);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
