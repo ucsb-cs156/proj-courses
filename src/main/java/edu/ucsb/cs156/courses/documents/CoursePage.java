@@ -3,6 +3,7 @@ package edu.ucsb.cs156.courses.documents;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import edu.ucsb.cs156.courses.utilities.CourseUtilities;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -139,7 +140,12 @@ public class CoursePage {
     return result;
   }
 
-  /** Get a list of Primary objects from the CoursePage */
+  /**
+   * Get a list of Primary objects from the CoursePage, sorted by course id, then by section number.
+   * The UCSB API does not always send the courses in that order.
+   *
+   * @return a sorted list of Primary objects
+   */
   public List<Primary> getPrimaries() {
     List<Primary> result = new ArrayList<>();
 
@@ -147,6 +153,9 @@ public class CoursePage {
       List<Primary> primaries = getListOfPrimaries(c);
       result.addAll(primaries);
     }
+    result.sort(
+        CourseUtilities.byCourseIdAndSection(
+            Primary::getCourseId, primary -> primary.getPrimary().getSection()));
     return result;
   }
 }

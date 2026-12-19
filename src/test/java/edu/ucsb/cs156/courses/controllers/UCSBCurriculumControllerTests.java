@@ -1,5 +1,6 @@
 package edu.ucsb.cs156.courses.controllers;
 
+import static org.hamcrest.Matchers.contains;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -11,13 +12,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.courses.ControllerTestCase;
+import edu.ucsb.cs156.courses.documents.Course;
 import edu.ucsb.cs156.courses.documents.CoursePage;
 import edu.ucsb.cs156.courses.documents.CoursePageFixtures;
 import edu.ucsb.cs156.courses.documents.Primary;
+import edu.ucsb.cs156.courses.documents.Section;
 import edu.ucsb.cs156.courses.repositories.UserRepository;
 import edu.ucsb.cs156.courses.services.UCSBCurriculumService;
 import edu.ucsb.cs156.courses.services.UpdateCoursesService;
 import java.util.List;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -181,5 +185,43 @@ public class UCSBCurriculumControllerTests extends ControllerTestCase {
     // the same parsed page is also written through to MongoDB
     verify(updateCoursesService, times(1))
         .upsertAsync(eq(expectedCoursePage.convertedSections()), eq(quarter), eq(area));
+  }
+
+  /** A page of courses that are not in order, as the UCSB API sometimes sends them */
+  private static CoursePage unsortedCoursePage() {
+    List<Section> sections = List.of(Section.builder().section("0100").build());
+    CoursePage coursePage = new CoursePage();
+    coursePage.setClasses(
+        Stream.of("PSTAT     5LS", "PSY     106  ", "PHIL    183  ")
+            .map(id -> Course.builder().courseId(id).classSections(sections).build())
+            .toList());
+    return coursePage;
+  }
+
+  @Test
+  public void test_getPrimaries_returns_courses_in_order() throws Exception {
+    when(ucsbCurriculumService.getCoursePage("PSTAT", "20261", "U"))
+        .thenReturn(unsortedCoursePage());
+
+    mockMvc
+        .perform(
+            get("/api/public/primaries")
+                .param("dept", "PSTAT")
+                .param("qtr", "20261")
+                .param("level", "U"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$[*].courseId", contains("PHIL    183  ", "PSTAT     5LS", "PSY     106  ")));
+  }
+
+  @Test
+  public void test_getPrimariesGE_returns_courses_in_order() throws Exception {
+    when(ucsbCurriculumService.getCoursePageByGE("20261", "C")).thenReturn(unsortedCoursePage());
+
+    mockMvc
+        .perform(get("/api/public/primariesge").param("qtr", "20261").param("area", "C"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$[*].courseId", contains("PHIL    183  ", "PSTAT     5LS", "PSY     106  ")));
   }
 }

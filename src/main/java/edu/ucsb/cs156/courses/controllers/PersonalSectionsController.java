@@ -2,6 +2,7 @@ package edu.ucsb.cs156.courses.controllers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.courses.documents.Course;
+import edu.ucsb.cs156.courses.documents.Section;
 import edu.ucsb.cs156.courses.entities.PSCourse;
 import edu.ucsb.cs156.courses.entities.PersonalSchedule;
 import edu.ucsb.cs156.courses.entities.User;
@@ -9,10 +10,13 @@ import edu.ucsb.cs156.courses.errors.EntityNotFoundException;
 import edu.ucsb.cs156.courses.repositories.PSCourseRepository;
 import edu.ucsb.cs156.courses.repositories.PersonalScheduleRepository;
 import edu.ucsb.cs156.courses.services.UCSBCurriculumService;
+import edu.ucsb.cs156.courses.utilities.CourseUtilities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -34,7 +38,21 @@ public class PersonalSectionsController extends ApiController {
 
   @Autowired UCSBCurriculumService ucsbCurriculumService;
 
-  @Operation(summary = "List all sections given a psId")
+  /**
+   * Get the section of a course in a personal schedule. The UCSB API is asked for one enroll code
+   * at a time, so each course has only one section.
+   *
+   * @param course a course from the UCSB API, or null
+   * @return the section, or empty if the course is null or has no sections
+   */
+  private static Optional<Section> getSection(Course course) {
+    return Optional.ofNullable(course).map(Course::getClassSections).stream()
+        .flatMap(List::stream)
+        .findFirst();
+  }
+
+  @Operation(
+      summary = "List all sections given a psId, sorted by course id, then by section number")
   @PreAuthorize("hasRole('ROLE_USER')")
   @GetMapping(value = "/all", produces = "application/json")
   public ArrayList<Course> getSectionsByPsId(@Parameter(name = "psId") @RequestParam Long psId)
@@ -56,6 +74,11 @@ public class PersonalSectionsController extends ApiController {
       Course course = objectMapper.readValue(responseBody, Course.class);
       sections.add(course);
     }
+    // A course without a section has null for both, so it is sorted last
+    sections.sort(
+        CourseUtilities.byCourseIdAndSection(
+            course -> getSection(course).map(section -> course.getCourseId()).orElse(null),
+            course -> getSection(course).map(Section::getSection).orElse(null)));
     return sections;
   }
 }
