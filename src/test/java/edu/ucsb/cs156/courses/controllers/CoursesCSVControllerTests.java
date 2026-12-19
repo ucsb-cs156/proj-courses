@@ -406,4 +406,69 @@ public class CoursesCSVControllerTests extends ControllerTestCase {
 
     assertEquals(expectedCSVOutput, response.getResponse().getContentAsString());
   }
+
+  private static ConvertedSection makeConvertedSection(String courseId, String section) {
+    return ConvertedSection.builder()
+        .courseInfo(CourseInfo.builder().quarter("20261").courseId(courseId).build())
+        .section(Section.builder().section(section).build())
+        .build();
+  }
+
+  /** Sections that are not in order, as MongoDB may return them */
+  private static List<ConvertedSection> unsortedSections() {
+    return List.of(
+        makeConvertedSection("CMPSC   596  -10", "1000"),
+        makeConvertedSection("CMPSC   596  -2", "0200"),
+        makeConvertedSection("CMPSC   130A -1", "0101"),
+        makeConvertedSection("CMPSC   130A -1", "0100"),
+        makeConvertedSection("CMPSC    16  -1", "0100"),
+        makeConvertedSection("CMPSC     5A -1", "0100"));
+  }
+
+  private static final String SORTED_CSV =
+      """
+      "BEGINTIME","COURSEID","DAYS","ENROLLED","GES","INSTRUCTOR","LOCATION","MAXENROLL","QUARTER","SECTION","STATUS"
+      "","CMPSC     5A -1","","0","","","","0","20261","0100",""
+      "","CMPSC    16  -1","","0","","","","0","20261","0100",""
+      "","CMPSC   130A -1","","0","","","","0","20261","0100",""
+      "","CMPSC   130A -1","","0","","","","0","20261","0101",""
+      "","CMPSC   596  -2","","0","","","","0","20261","0200",""
+      "","CMPSC   596  -10","","0","","","","0","20261","1000",""
+      """;
+
+  @Test
+  @DirtiesContext(methodMode = DirtiesContext.MethodMode.BEFORE_METHOD)
+  public void testCsvForQuarter_sorted_by_course_id_then_section() throws Exception {
+    doReturn(unsortedSections()).when(convertedSectionCollection).findByQuarter("20261");
+
+    MvcResult response =
+        mockMvc
+            .perform(get("/api/courses/csv/quarter?yyyyq=20261"))
+            .andExpect(request().asyncStarted())
+            .andDo(MvcResult::getAsyncResult)
+            .andExpect(status().isOk())
+            .andReturn();
+
+    assertEquals(SORTED_CSV, response.getResponse().getContentAsString());
+  }
+
+  @Test
+  @DirtiesContext(methodMode = DirtiesContext.MethodMode.BEFORE_METHOD)
+  public void testCsvForQuarterAndSubjectArea_sorted_by_course_id_then_section() throws Exception {
+    doReturn(unsortedSections())
+        .when(convertedSectionCollection)
+        .findByQuarterAndSubjectArea("20261", "^CMPSC   ", ".*", 0);
+
+    MvcResult response =
+        mockMvc
+            .perform(
+                get(
+                    "/api/courses/csv/byQuarterAndSubjectArea?yyyyq=20261&subjectArea=CMPSC&level=A&omitSections=false&withTimeLocations=false"))
+            .andExpect(request().asyncStarted())
+            .andDo(MvcResult::getAsyncResult)
+            .andExpect(status().isOk())
+            .andReturn();
+
+    assertEquals(SORTED_CSV, response.getResponse().getContentAsString());
+  }
 }

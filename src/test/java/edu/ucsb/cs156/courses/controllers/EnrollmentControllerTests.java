@@ -189,4 +189,44 @@ public class EnrollmentControllerTests {
     assertEquals("0100", rows.get(0).getSection());
     assertEquals("12345", rows.get(0).getEnrollCd());
   }
+
+  private static EnrollmentDataPoint makeDataPoint(
+      Long id, String courseId, String section, String dateCreated) {
+    return EnrollmentDataPoint.builder()
+        .id(id)
+        .yyyyq("20261")
+        .courseId(courseId)
+        .section(section)
+        .dateCreated(dateCreated == null ? null : LocalDateTime.parse(dateCreated))
+        .build();
+  }
+
+  @Test
+  public void testCsvForQuarter_sorted_by_course_id_then_section_then_date() throws Exception {
+    String day1 = "2025-11-10T20:38:48";
+    String day2 = "2025-11-11T20:38:48";
+    // The ids are in the order that the rows should have in the file
+    List<EnrollmentDataPoint> unsorted =
+        List.of(
+            makeDataPoint(9L, "WRIT      2  -10", "1000", day1),
+            makeDataPoint(5L, "CMPSC   130A -1", "0100", null),
+            makeDataPoint(4L, "CMPSC   130A -1", "0100", day2),
+            makeDataPoint(7L, "CMPSC   130A -1", "0101", day2),
+            makeDataPoint(2L, "CMPSC    16  -1", "0100", day2),
+            makeDataPoint(8L, "WRIT      2  -2", "0200", day2),
+            makeDataPoint(6L, "CMPSC   130A -1", "0101", day1),
+            makeDataPoint(3L, "CMPSC   130A -1", "0100", day1),
+            makeDataPoint(1L, "ANTH      2  -1", "0100", day2));
+
+    when(enrollmentDataPointRepository.findByYyyyq("20261")).thenReturn(unsorted);
+    when(enrollmentCSVService.getStatefulBeanToCSV(any())).thenReturn(mockWriter);
+
+    enrollmentController.csvForQuarter("20261").getBody().writeTo(new ByteArrayOutputStream());
+
+    ArgumentCaptor<List<EnrollmentCSV>> captor = ArgumentCaptor.forClass(List.class);
+    verify(mockWriter).write(captor.capture());
+    assertEquals(
+        List.of(1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L),
+        captor.getValue().stream().map(EnrollmentCSV::getId).toList());
+  }
 }
