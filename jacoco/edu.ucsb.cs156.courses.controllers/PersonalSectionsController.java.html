@@ -2,6 +2,7 @@
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.courses.documents.Course;
+import edu.ucsb.cs156.courses.documents.Section;
 import edu.ucsb.cs156.courses.entities.PSCourse;
 import edu.ucsb.cs156.courses.entities.PersonalSchedule;
 import edu.ucsb.cs156.courses.entities.User;
@@ -9,10 +10,13 @@ import edu.ucsb.cs156.courses.errors.EntityNotFoundException;
 import edu.ucsb.cs156.courses.repositories.PSCourseRepository;
 import edu.ucsb.cs156.courses.repositories.PersonalScheduleRepository;
 import edu.ucsb.cs156.courses.services.UCSBCurriculumService;
+import edu.ucsb.cs156.courses.utilities.CourseUtilities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,8 +28,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = &quot;Personal Sections&quot;)
 @RequestMapping(&quot;/api/personalSections&quot;)
 @RestController
-<span class="fc" id="L27">@Slf4j</span>
-<span class="fc" id="L28">public class PersonalSectionsController extends ApiController {</span>
+<span class="fc" id="L31">@Slf4j</span>
+<span class="fc" id="L32">public class PersonalSectionsController extends ApiController {</span>
   @Autowired PersonalScheduleRepository personalScheduleRepository;
 
   @Autowired PSCourseRepository coursesRepository;
@@ -34,29 +38,48 @@ import org.springframework.web.bind.annotation.RestController;
 
   @Autowired UCSBCurriculumService ucsbCurriculumService;
 
-  @Operation(summary = &quot;List all sections given a psId&quot;)
+  /**
+   * Get the section of a course in a personal schedule. The UCSB API is asked for one enroll code
+   * at a time, so each course has only one section.
+   *
+   * @param course a course from the UCSB API, or null
+   * @return the section, or empty if the course is null or has no sections
+   */
+  private static Optional&lt;Section&gt; getSection(Course course) {
+<span class="fc" id="L49">    return Optional.ofNullable(course).map(Course::getClassSections).stream()</span>
+<span class="fc" id="L50">        .flatMap(List::stream)</span>
+<span class="fc" id="L51">        .findFirst();</span>
+  }
+
+  @Operation(
+      summary = &quot;List all sections given a psId, sorted by course id, then by section number&quot;)
   @PreAuthorize(&quot;hasRole('ROLE_USER')&quot;)
   @GetMapping(value = &quot;/all&quot;, produces = &quot;application/json&quot;)
   public ArrayList&lt;Course&gt; getSectionsByPsId(@Parameter(name = &quot;psId&quot;) @RequestParam Long psId)
       throws Exception {
-<span class="fc" id="L42">    User us = getCurrentUser().getUser();</span>
-<span class="fc" id="L43">    PersonalSchedule ps =</span>
+<span class="fc" id="L60">    User us = getCurrentUser().getUser();</span>
+<span class="fc" id="L61">    PersonalSchedule ps =</span>
         personalScheduleRepository
-<span class="fc" id="L45">            .findByIdAndUser(psId, us)</span>
-<span class="fc" id="L46">            .orElseThrow(() -&gt; new EntityNotFoundException(PersonalSchedule.class, psId));</span>
-<span class="fc" id="L47">    ArrayList&lt;Course&gt; sections = new ArrayList&lt;Course&gt;();</span>
-<span class="fc" id="L48">    ArrayList&lt;String&gt; jsons = new ArrayList&lt;String&gt;();</span>
-<span class="fc" id="L49">    Iterable&lt;PSCourse&gt; courses = coursesRepository.findAllByPsId(psId);</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">    for (PSCourse crs : courses) {</span>
+<span class="fc" id="L63">            .findByIdAndUser(psId, us)</span>
+<span class="fc" id="L64">            .orElseThrow(() -&gt; new EntityNotFoundException(PersonalSchedule.class, psId));</span>
+<span class="fc" id="L65">    ArrayList&lt;Course&gt; sections = new ArrayList&lt;Course&gt;();</span>
+<span class="fc" id="L66">    ArrayList&lt;String&gt; jsons = new ArrayList&lt;String&gt;();</span>
+<span class="fc" id="L67">    Iterable&lt;PSCourse&gt; courses = coursesRepository.findAllByPsId(psId);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">    for (PSCourse crs : courses) {</span>
 
-<span class="fc" id="L52">      User u = crs.getUser();</span>
-<span class="fc" id="L53">      String qtr = ps.getQuarter();</span>
-<span class="fc" id="L54">      String responseBody = ucsbCurriculumService.getJSONbyQtrEnrollCd(qtr, crs.getEnrollCd());</span>
-<span class="fc" id="L55">      jsons.add(responseBody);</span>
-<span class="fc" id="L56">      Course course = objectMapper.readValue(responseBody, Course.class);</span>
-<span class="fc" id="L57">      sections.add(course);</span>
-<span class="fc" id="L58">    }</span>
-<span class="fc" id="L59">    return sections;</span>
+<span class="fc" id="L70">      User u = crs.getUser();</span>
+<span class="fc" id="L71">      String qtr = ps.getQuarter();</span>
+<span class="fc" id="L72">      String responseBody = ucsbCurriculumService.getJSONbyQtrEnrollCd(qtr, crs.getEnrollCd());</span>
+<span class="fc" id="L73">      jsons.add(responseBody);</span>
+<span class="fc" id="L74">      Course course = objectMapper.readValue(responseBody, Course.class);</span>
+<span class="fc" id="L75">      sections.add(course);</span>
+<span class="fc" id="L76">    }</span>
+    // A course without a section has null for both, so it is sorted last
+<span class="fc" id="L78">    sections.sort(</span>
+<span class="fc" id="L79">        CourseUtilities.byCourseIdAndSection(</span>
+<span class="fc" id="L80">            course -&gt; getSection(course).map(section -&gt; course.getCourseId()).orElse(null),</span>
+<span class="fc" id="L81">            course -&gt; getSection(course).map(Section::getSection).orElse(null)));</span>
+<span class="fc" id="L82">    return sections;</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

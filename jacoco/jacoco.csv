@@ -2,7 +2,7 @@ GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_
 courses,edu.ucsb.cs156.courses.controllers,CourseOverTimeDescriptionController,0,40,0,2,0,9,0,3,0,2
 courses,edu.ucsb.cs156.courses.controllers,CustomErrorController,0,114,0,10,0,28,0,7,0,2
 courses,edu.ucsb.cs156.courses.controllers,EnrollmentController,0,111,0,0,0,26,0,6,0,6
-courses,edu.ucsb.cs156.courses.controllers,PersonalSectionsController,0,82,0,2,0,18,0,5,0,4
+courses,edu.ucsb.cs156.courses.controllers,PersonalSectionsController,0,116,0,2,0,25,0,9,0,8
 courses,edu.ucsb.cs156.courses.controllers,RateLimitedIPsController,0,95,0,6,0,13,0,6,0,3
 courses,edu.ucsb.cs156.courses.controllers,PersonalSchedulesController,0,348,0,16,0,79,0,26,0,18
 courses,edu.ucsb.cs156.courses.controllers,TestErrorController,0,8,0,0,0,2,0,2,0,2
@@ -23,7 +23,7 @@ courses,edu.ucsb.cs156.courses.controllers,CoursesCSVController,0,256,0,8,0,55,0
 courses,edu.ucsb.cs156.courses.controllers,CourseOverTimeBuildingController,0,101,0,12,0,23,0,13,0,7
 courses,edu.ucsb.cs156.courses.controllers,CourseOverTimeController,0,95,0,2,0,16,0,4,0,3
 courses,edu.ucsb.cs156.courses.controllers,UCSBSubjectsController,0,73,0,0,0,17,0,9,0,9
-courses,edu.ucsb.cs156.courses.documents,CoursePage,0,229,0,18,0,64,0,15,0,6
+courses,edu.ucsb.cs156.courses.documents,CoursePage,0,238,0,18,0,67,0,16,0,7
 courses,edu.ucsb.cs156.courses.documents,ConvertedSection.ConvertedSectionSortDescendingByQuarterComparator,0,11,0,0,0,2,0,2,0,2
 courses,edu.ucsb.cs156.courses.documents,ConvertedSection,0,114,0,6,0,30,0,11,0,8
 courses,edu.ucsb.cs156.courses.documents,Course,0,4,0,0,0,1,0,1,0,1
