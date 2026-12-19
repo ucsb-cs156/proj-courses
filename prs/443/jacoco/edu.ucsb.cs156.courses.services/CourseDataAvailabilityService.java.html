@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>CourseDataAvailabilityService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">courses</a> &gt; <a href="index.source.html" class="el_package">edu.ucsb.cs156.courses.services</a> &gt; <span class="el_source">CourseDataAvailabilityService.java</span></div><h1>CourseDataAvailabilityService.java</h1><pre class="source lang-java linenums">package edu.ucsb.cs156.courses.services;
+
+import edu.ucsb.cs156.courses.models.Quarter;
+import edu.ucsb.cs156.courses.repositories.UCSBSubjectRepository;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+@Service
+@RequiredArgsConstructor
+<span class="fc" id="L17">@Slf4j</span>
+public class CourseDataAvailabilityService {
+  private final UCSBSubjectRepository subjects;
+  private final UpdateService updates;
+  private final UCSBAPIQuarterService quarterService;
+  private final CourseDataLoadService loader;
+
+  /**
+   * Check whether the course data for a search has been loaded, and start loading what is missing.
+   * Missing metadata, not empty search results, triggers a load.
+   *
+   * @param start first quarter in yyyyq format
+   * @param end last quarter in yyyyq format; quarters the app does not offer are ignored
+   * @param subject a subject code, or null for a search of all subjects
+   * @return warnings to show the user; empty if all of the data has been loaded
+   */
+  public List&lt;String&gt; warnings(String start, String end, String subject) throws Exception {
+<span class="fc" id="L34">    List&lt;Quarter&gt; searchedQuarters = searchedQuarters(start, end);</span>
+<span class="fc" id="L35">    List&lt;String&gt; searchedSubjects = searchedSubjects(subject);</span>
+<span class="fc" id="L36">    Map&lt;String, Set&lt;String&gt;&gt; loaded = updates.getLoadedSubjects(start, end);</span>
+
+<span class="fc" id="L38">    List&lt;Quarter&gt; loading = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L39">    List&lt;Quarter&gt; failed = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">    for (Quarter quarter : searchedQuarters) {</span>
+<span class="fc" id="L41">      String yyyyq = quarter.getYYYYQ();</span>
+<span class="fc" id="L42">      Set&lt;String&gt; loadedSubjects = loaded.getOrDefault(yyyyq, Set.of());</span>
+<span class="fc" id="L43">      List&lt;String&gt; missing =</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">          searchedSubjects.stream().filter(s -&gt; !loadedSubjects.contains(s)).toList();</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">      if (missing.isEmpty()) {</span>
+<span class="fc" id="L46">        continue;</span>
+      }
+      try {
+<span class="fc" id="L49">        loader.load(missing, yyyyq);</span>
+<span class="fc" id="L50">        loading.add(quarter);</span>
+<span class="fc" id="L51">      } catch (Exception e) {</span>
+<span class="fc" id="L52">        log.error(&quot;Unable to schedule missing course data for {} {}&quot;, missing, yyyyq, e);</span>
+<span class="fc" id="L53">        failed.add(quarter);</span>
+<span class="fc" id="L54">      }</span>
+<span class="fc" id="L55">    }</span>
+
+<span class="fc bfc" id="L57" title="All 2 branches covered.">    String subjectDescription = subject == null ? &quot;some subjects&quot; : searchedSubjects.get(0);</span>
+<span class="fc" id="L58">    List&lt;String&gt; warnings = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">    if (!loading.isEmpty()) {</span>
+<span class="fc" id="L60">      warnings.add(</span>
+<span class="fc" id="L61">          describe(subjectDescription, loading)</span>
+              + &quot; has not been loaded. A background update is scheduled or already running. Please check back in 5 minutes.&quot;);
+    }
+<span class="fc bfc" id="L64" title="All 2 branches covered.">    if (!failed.isEmpty()) {</span>
+<span class="fc" id="L65">      warnings.add(</span>
+<span class="fc" id="L66">          describe(subjectDescription, failed)</span>
+              + &quot; could not be loaded or scheduled. Please try searching again later.&quot;);
+    }
+<span class="fc" id="L69">    return warnings;</span>
+  }
+
+  private List&lt;String&gt; searchedSubjects(String subject) {
+<span class="fc bfc" id="L73" title="All 2 branches covered.">    if (subject != null) {</span>
+<span class="fc" id="L74">      return List.of(subject.strip().toUpperCase(Locale.ROOT));</span>
+    }
+<span class="fc" id="L76">    List&lt;String&gt; codes = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L77">    subjects.findAll().forEach(s -&gt; codes.add(s.getSubjectCode()));</span>
+<span class="fc bfc" id="L78" title="All 2 branches covered.">    if (codes.isEmpty()) {</span>
+<span class="fc" id="L79">      throw new IllegalStateException(&quot;Subject catalog is unavailable&quot;);</span>
+    }
+<span class="fc" id="L81">    return codes;</span>
+  }
+
+  // Anyone can send these parameters, so only start jobs for quarters that the app offers.
+  private List&lt;Quarter&gt; searchedQuarters(String start, String end) throws Exception {
+<span class="fc" id="L86">    int first = Quarter.yyyyqToInt(start);</span>
+<span class="fc" id="L87">    int last = Quarter.yyyyqToInt(end);</span>
+<span class="fc" id="L88">    return Quarter.quarterList(quarterService.getStartQtrYYYYQ(), quarterService.getEndQtrYYYYQ())</span>
+<span class="fc" id="L89">        .stream()</span>
+<span class="fc bfc" id="L90" title="All 4 branches covered.">        .filter(q -&gt; q.getValue() &gt;= first &amp;&amp; q.getValue() &lt;= last)</span>
+<span class="fc" id="L91">        .toList();</span>
+  }
+
+  // Uses the same form as the quarter dropdowns, e.g. &quot;quarters S22, M22&quot;
+  private static String describe(String subjectDescription, List&lt;Quarter&gt; quarters) {
+<span class="fc" id="L96">    return &quot;Course data for &quot;</span>
+        + subjectDescription
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        + (quarters.size() == 1 ? &quot; in quarter &quot; : &quot; in quarters &quot;)</span>
+<span class="fc" id="L99">        + quarters.stream().map(Quarter::toString).collect(Collectors.joining(&quot;, &quot;));</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
