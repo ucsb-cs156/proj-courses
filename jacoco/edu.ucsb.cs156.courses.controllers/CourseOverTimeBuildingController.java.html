@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import edu.ucsb.cs156.courses.collections.ConvertedSectionCollection;
 import edu.ucsb.cs156.courses.documents.ConvertedSection;
+import edu.ucsb.cs156.courses.utilities.CourseUtilities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import java.util.List;
@@ -20,13 +21,15 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping(&quot;/api/public/courseovertime&quot;)
-<span class="fc" id="L23">public class CourseOverTimeBuildingController {</span>
+<span class="fc" id="L24">public class CourseOverTimeBuildingController {</span>
 
-<span class="fc" id="L25">  private ObjectMapper mapper = new ObjectMapper();</span>
+<span class="fc" id="L26">  private ObjectMapper mapper = new ObjectMapper();</span>
 
   @Autowired ConvertedSectionCollection convertedSectionCollection;
 
-  @Operation(summary = &quot;Get a list of courses over time, filtered by (abbreviated) building code&quot;)
+  @Operation(
+      summary = &quot;Get a list of courses over time, filtered by (abbreviated) building code&quot;,
+      description = &quot;Sorted by quarter, newest first, then by course id, then by section number.&quot;)
   @GetMapping(value = &quot;/buildingsearch&quot;, produces = &quot;application/json&quot;)
   public ResponseEntity&lt;String&gt; search(
       @Parameter(
@@ -53,16 +56,20 @@ import org.springframework.web.bind.annotation.RestController;
           @RequestParam
           String buildingCode)
       throws JsonProcessingException {
-<span class="fc" id="L56">    List&lt;ConvertedSection&gt; courseResults =</span>
+<span class="fc" id="L59">    List&lt;ConvertedSection&gt; courseResults =</span>
         new java.util.ArrayList&lt;&gt;(
-<span class="fc" id="L58">            convertedSectionCollection.findByQuarterRangeAndBuildingCode(</span>
+<span class="fc" id="L61">            convertedSectionCollection.findByQuarterRangeAndBuildingCode(</span>
                 startQtr, endQtr, buildingCode));
 
-<span class="fc" id="L61">    courseResults.sort(new ConvertedSection.ConvertedSectionSortDescendingByQuarterComparator());</span>
+<span class="fc" id="L64">    courseResults.sort(</span>
+        new ConvertedSection.ConvertedSectionSortDescendingByQuarterComparator()
+<span class="fc" id="L66">            .thenComparing(</span>
+<span class="fc" id="L67">                CourseUtilities.byCourseIdAndSection(</span>
+<span class="fc" id="L68">                    cs -&gt; cs.getCourseInfo().getCourseId(), cs -&gt; cs.getSection().getSection())));</span>
 
-<span class="fc" id="L63">    String body = mapper.writeValueAsString(courseResults);</span>
+<span class="fc" id="L70">    String body = mapper.writeValueAsString(courseResults);</span>
 
-<span class="fc" id="L65">    return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L72">    return ResponseEntity.ok().body(body);</span>
   }
 
   @Operation(
@@ -86,29 +93,29 @@ import org.springframework.web.bind.annotation.RestController;
           @RequestParam
           String buildingCode)
       throws JsonProcessingException {
-<span class="fc" id="L89">    List&lt;ConvertedSection&gt; courseResults =</span>
-<span class="fc" id="L90">        convertedSectionCollection.findByQuarterAndBuildingCode(quarter, buildingCode);</span>
+<span class="fc" id="L96">    List&lt;ConvertedSection&gt; courseResults =</span>
+<span class="fc" id="L97">        convertedSectionCollection.findByQuarterAndBuildingCode(quarter, buildingCode);</span>
 
-<span class="fc" id="L92">    Set&lt;String&gt; classrooms =</span>
-<span class="fc" id="L93">        courseResults.stream()</span>
-<span class="fc" id="L94">            .flatMap(</span>
+<span class="fc" id="L99">    Set&lt;String&gt; classrooms =</span>
+<span class="fc" id="L100">        courseResults.stream()</span>
+<span class="fc" id="L101">            .flatMap(</span>
                 result -&gt; {
-<span class="fc bfc" id="L96" title="All 2 branches covered.">                  if (result.getSection() != null</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">                      &amp;&amp; result.getSection().getTimeLocations() != null) {</span>
-<span class="fc" id="L98">                    return result.getSection().getTimeLocations().stream();</span>
+<span class="fc bfc" id="L103" title="All 2 branches covered.">                  if (result.getSection() != null</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                      &amp;&amp; result.getSection().getTimeLocations() != null) {</span>
+<span class="fc" id="L105">                    return result.getSection().getTimeLocations().stream();</span>
                   } else {
-<span class="fc" id="L100">                    return Stream.empty();</span>
+<span class="fc" id="L107">                    return Stream.empty();</span>
                   }
                 })
-<span class="fc" id="L103">            .filter(</span>
+<span class="fc" id="L110">            .filter(</span>
                 loc -&gt;
-<span class="fc bfc" id="L105" title="All 4 branches covered.">                    loc.getBuilding() != null &amp;&amp; loc.getBuilding().equalsIgnoreCase(buildingCode))</span>
-<span class="fc" id="L106">            .map(loc -&gt; loc.getRoom())</span>
-<span class="fc bfc" id="L107" title="All 4 branches covered.">            .filter(room -&gt; room != null &amp;&amp; !room.isEmpty())</span>
-<span class="fc" id="L108">            .collect(Collectors.toCollection(TreeSet::new));</span>
+<span class="fc bfc" id="L112" title="All 4 branches covered.">                    loc.getBuilding() != null &amp;&amp; loc.getBuilding().equalsIgnoreCase(buildingCode))</span>
+<span class="fc" id="L113">            .map(loc -&gt; loc.getRoom())</span>
+<span class="fc bfc" id="L114" title="All 4 branches covered.">            .filter(room -&gt; room != null &amp;&amp; !room.isEmpty())</span>
+<span class="fc" id="L115">            .collect(Collectors.toCollection(TreeSet::new));</span>
 
-<span class="fc" id="L110">    String body = mapper.writeValueAsString(classrooms);</span>
-<span class="fc" id="L111">    return ResponseEntity.ok().body(body);</span>
+<span class="fc" id="L117">    String body = mapper.writeValueAsString(classrooms);</span>
+<span class="fc" id="L118">    return ResponseEntity.ok().body(body);</span>
   }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
