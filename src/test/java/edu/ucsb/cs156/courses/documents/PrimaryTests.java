@@ -92,6 +92,37 @@ public class PrimaryTests {
   }
 
   @Test
+  public void test_fromConvertedSections_sortsLecturesByNumberWithinEachQuarter() {
+    // The course ids in MongoDB end with the lecture number. Compared as text, "-10" is before "-2"
+    ConvertedSection newerLecture2 = makeConvertedSection("20261", "WRIT      2  -2", "0200");
+    ConvertedSection newerLecture10 = makeConvertedSection("20261", "WRIT      2  -10", "1000");
+    ConvertedSection olderLecture2 = makeConvertedSection("20254", "WRIT      2  -2", "0200");
+    ConvertedSection olderSection2 = makeConvertedSection("20254", "WRIT      2  -2", "0201");
+    ConvertedSection olderLecture10 = makeConvertedSection("20254", "WRIT      2  -10", "1000");
+    ConvertedSection olderSection10 = makeConvertedSection("20254", "WRIT      2  -10", "1001");
+
+    List<Primary> result =
+        Primary.fromConvertedSections(
+            Arrays.asList(
+                olderSection10,
+                olderLecture10,
+                olderSection2,
+                olderLecture2,
+                newerLecture10,
+                newerLecture2));
+
+    assertEquals(
+        Arrays.asList(
+            "20261 WRIT      2  -2",
+            "20261 WRIT      2  -10",
+            "20254 WRIT      2  -2",
+            "20254 WRIT      2  -10"),
+        result.stream().map(p -> p.getQuarter() + " " + p.getCourseId()).toList());
+    assertEquals(Arrays.asList(olderSection2.getSection()), result.get(2).getSubRows());
+    assertEquals(Arrays.asList(olderSection10.getSection()), result.get(3).getSubRows());
+  }
+
+  @Test
   public void test_fromConvertedSections_sortsQuartersDescending() {
     ConvertedSection older = makeConvertedSection("20221", "CMPSC   130A ", "0100");
     ConvertedSection newer = makeConvertedSection("20224", "CMPSC   130A ", "0100");

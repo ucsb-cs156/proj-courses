@@ -1,5 +1,6 @@
 package edu.ucsb.cs156.courses.documents;
 
+import edu.ucsb.cs156.courses.utilities.CourseUtilities;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -30,7 +31,8 @@ public class Primary {
    * each Primary contains a primary section (e.g. a lecture) and its secondary sections (e.g.
    * discussion sections) as subRows. The result is sorted by quarter descending, then by course id
    * (a search may match several courses, e.g. 130A and 130B), then by section number ascending, so
-   * that secondary sections immediately follow their primary section.
+   * that secondary sections immediately follow their primary section, and lecture 2 comes before
+   * lecture 10.
    *
    * @param convertedSections a flat list of ConvertedSection objects
    * @return a list of Primary objects
@@ -42,11 +44,8 @@ public class Primary {
                 (ConvertedSection cs) -> cs.getCourseInfo().getQuarter(),
                 Comparator.nullsLast(Comparator.reverseOrder()))
             .thenComparing(
-                cs -> cs.getCourseInfo().getCourseId(),
-                Comparator.nullsLast(Comparator.naturalOrder()))
-            .thenComparing(
-                cs -> cs.getSection().getSection(),
-                Comparator.nullsLast(Comparator.naturalOrder())));
+                CourseUtilities.byCourseIdAndSection(
+                    cs -> cs.getCourseInfo().getCourseId(), cs -> cs.getSection().getSection())));
 
     List<Primary> result = new ArrayList<>();
     Primary current = null;
