@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -87,7 +88,8 @@ public class EnrollmentController extends ApiController {
 
   @Operation(
       summary = "Download Enrollment Data as CSV File",
-      description = "Returns a CSV file as a response",
+      description =
+          "Returns a CSV file as a response, sorted by course id, then by section number, then by date collected",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -108,8 +110,20 @@ public class EnrollmentController extends ApiController {
     StreamingResponseBody stream =
         (outputStream) -> {
           Iterable<EnrollmentDataPoint> iterable = enrollmentDataPointRepository.findByYyyyq(yyyyq);
+
+          // Sort here, not with ORDER BY in the query: PostgreSQL may ignore the spaces in the
+          // course ids, which would put CMPSC 130A before CMPSC 16.
+          Comparator<EnrollmentDataPoint> byCourseIdAndSection =
+              CourseUtilities.byCourseIdAndSection(
+                  EnrollmentDataPoint::getCourseId, EnrollmentDataPoint::getSection);
+          Comparator<EnrollmentDataPoint> byCourseIdSectionAndDate =
+              byCourseIdAndSection.thenComparing(
+                  EnrollmentDataPoint::getDateCreated,
+                  Comparator.nullsLast(Comparator.naturalOrder()));
+
           List<EnrollmentCSV> list =
               Streamable.of(iterable).toList().stream()
+                  .sorted(byCourseIdSectionAndDate)
                   .map(enrollmentDataPoint -> EnrollmentCSV.fromEntity(enrollmentDataPoint))
                   .collect(Collectors.toList());
 

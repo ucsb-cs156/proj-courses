@@ -7,6 +7,7 @@ import edu.ucsb.cs156.courses.collections.ConvertedSectionCollection;
 import edu.ucsb.cs156.courses.documents.ConvertedSection;
 import edu.ucsb.cs156.courses.models.SectionCSVLine;
 import edu.ucsb.cs156.courses.services.SectionCSVLineService;
+import edu.ucsb.cs156.courses.utilities.CourseUtilities;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -17,6 +18,7 @@ import java.io.IOException;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
@@ -37,13 +39,18 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 @RestController
 public class CoursesCSVController extends ApiController {
 
+  /** The order of the rows in both CSV files. Each file covers only one quarter. */
+  private static final Comparator<ConvertedSection> BY_COURSE_ID_AND_SECTION =
+      CourseUtilities.byCourseIdAndSection(
+          cs -> cs.getCourseInfo().getCourseId(), cs -> cs.getSection().getSection());
+
   @Autowired ConvertedSectionCollection convertedSectionCollection;
 
   @Autowired private SectionCSVLineService sectionCsvLineService;
 
   @Operation(
       summary = "Download Complete Course List for a quarter as a CSV File",
-      description = "Returns a CSV file as a response",
+      description = "Returns a CSV file as a response, sorted by course id, then by section number",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -66,6 +73,7 @@ public class CoursesCSVController extends ApiController {
 
           List<SectionCSVLine> list =
               Streamable.of(iterable).toList().stream()
+                  .sorted(BY_COURSE_ID_AND_SECTION)
                   .map(
                       section -> {
                         return SectionCSVLine.toSectionCSVLine(section);
@@ -96,7 +104,7 @@ public class CoursesCSVController extends ApiController {
 
   @Operation(
       summary = "Download Course List for a subject area and quarter as a CSV File",
-      description = "Returns a CSV file as a response",
+      description = "Returns a CSV file as a response, sorted by course id, then by section number",
       responses = {
         @ApiResponse(
             responseCode = "200",
@@ -156,6 +164,7 @@ public class CoursesCSVController extends ApiController {
 
           List<SectionCSVLine> list =
               Streamable.of(iterable).toList().stream()
+                  .sorted(BY_COURSE_ID_AND_SECTION)
                   .map(
                       section -> {
                         return SectionCSVLine.toSectionCSVLine(section);
